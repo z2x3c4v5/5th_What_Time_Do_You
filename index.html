@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Time Do You Get Up? · 하루 일과 묻고 답하기</title>
+<style>
+  :root{
+    --bg:#fff8ef; --ink:#2b2a33; --muted:#6b6878; --card:#ffffff;
+    --accent:#ff8a3d; --accent2:#3d8bff; --ok:#21a366; --bad:#e5484d; --line:#eadfce;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 20px 8px;text-align:center}
+  header h1{margin:0;font-size:clamp(22px,3.4vw,34px);letter-spacing:-.5px}
+  header p{margin:4px 0 0;color:var(--muted)}
+  nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px}
+  nav button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:10px 18px;font-size:16px;font-weight:700;cursor:pointer;color:var(--ink)}
+  nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{max-width:1100px;margin:0 auto;padding:10px 16px 60px}
+  section{display:none} section.on{display:block}
+  .hint{background:#fff;border:2px dashed var(--line);border-radius:14px;padding:10px 14px;color:var(--muted);margin:6px 0 16px;font-size:15px}
+  /* cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .card{background:var(--card);border-radius:18px;box-shadow:0 3px 0 var(--line);border:2px solid var(--line);overflow:hidden;cursor:pointer;transition:transform .12s}
+  .card:hover{transform:translateY(-3px)}
+  .card img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#f3ede4}
+  .card .t{padding:10px 12px}
+  .card .en{font-weight:800;font-size:17px}
+  .card .ko{color:var(--muted);font-size:14px;margin-top:2px}
+  .card .tag{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-left:4px;vertical-align:2px}
+  .tag.tb{background:#e7f0ff;color:#2a62c9} .tag.new{background:#ffeedd;color:#c25a10}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(30,25,20,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+  .modal.on{display:flex}
+  .modal .box{background:#fff;border-radius:22px;max-width:560px;width:100%;padding:18px;text-align:center}
+  .modal img{width:min(320px,70vw);border-radius:16px}
+  .bubble{font-size:clamp(18px,2.6vw,24px);font-weight:800;margin:10px 0 2px}
+  .bubble.a{color:var(--accent2)}
+  .sub{color:var(--muted);font-size:15px}
+  .btn{border:none;border-radius:12px;padding:11px 18px;font-size:16px;font-weight:800;cursor:pointer;background:var(--accent);color:#fff;margin:4px}
+  .btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
+  .btn.blue{background:var(--accent2)}
+  .btn:disabled{opacity:.4;cursor:default}
+  /* quiz */
+  .stage{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:18px;align-items:start}
+  @media (max-width:760px){.stage{grid-template-columns:1fr}}
+  .scene{position:relative;background:#fff;border-radius:20px;border:2px solid var(--line);overflow:hidden}
+  .scene img{width:100%;display:block;aspect-ratio:1/1;object-fit:cover}
+  .day{position:absolute;left:10px;top:10px;background:var(--accent2);color:#fff;font-weight:900;padding:6px 12px;border-radius:10px;font-size:18px}
+  .clock{position:absolute;right:10px;top:10px;background:#1f1f27;color:#ffd84d;font-family:"Courier New",monospace;font-weight:900;font-size:24px;padding:4px 10px;border-radius:10px;letter-spacing:1px}
+  .panel{background:#fff;border-radius:20px;border:2px solid var(--line);padding:16px}
+  .q-ko{font-size:18px;font-weight:700;margin-bottom:8px}
+  .slot{min-height:56px;border:2px dashed #c9bda9;border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fffdf9}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .chip{background:#fff3e6;border:2px solid #ffc999;border-radius:10px;padding:8px 12px;font-size:18px;font-weight:700;cursor:pointer;user-select:none}
+  .slot .chip{background:#e9f2ff;border-color:#9cc2ff}
+  .result{font-weight:800;font-size:18px;min-height:28px;margin:8px 0}
+  .result.ok{color:var(--ok)} .result.bad{color:var(--bad)}
+  .score{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .pill{background:#fff;border:2px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:800}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .seg button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;font-weight:700;cursor:pointer}
+  .seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .typed{width:100%;font-size:19px;padding:12px;border-radius:12px;border:2px solid var(--line);font-family:inherit}
+  /* table */
+  .tblwrap{overflow-x:auto;background:#fff;border-radius:16px;border:2px solid var(--line)}
+  table{border-collapse:collapse;width:100%;min-width:760px}
+  th,td{border-bottom:1px solid var(--line);padding:6px;text-align:center}
+  th{background:#fff3e6;font-size:15px}
+  td.act{text-align:left;font-weight:700;white-space:nowrap}
+  td.act img{width:38px;height:38px;border-radius:8px;vertical-align:middle;margin-right:6px;object-fit:cover}
+  td input{width:76px;font-size:16px;padding:6px;border:2px solid var(--line);border-radius:8px;text-align:center;font-family:inherit}
+  td input.filled{background:#eef6ff;border-color:#9cc2ff}
+  td.click{cursor:pointer}
+  .talk{margin-top:14px;display:grid;gap:8px}
+  .line{background:#fff;border-radius:14px;border:2px solid var(--line);padding:10px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+  .line b{color:var(--accent2)}
+  .speak{border:none;background:#f1ebe2;border-radius:10px;padding:6px 10px;cursor:pointer;font-size:16px}
+  .gap-hidden{color:transparent;background:repeating-linear-gradient(45deg,#eee,#eee 6px,#f8f8f8 6px,#f8f8f8 12px)!important;border-radius:6px}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⏰ What Time Do You Get Up?</h1>
+  <p>5학년 10단원 · 하루 일과 묻고 답하기 + 요일 붙여 말하기</p>
+</header>
+<nav>
+  <button data-tab="cards" class="on">① 표현 익히기</button>
+  <button data-tab="quiz">② 요일 넣어 문장 만들기</button>
+  <button data-tab="gap">③ 친구와 정보 차 활동</button>
+</nav>
+<main>
+  <!-- 1. Cards -->
+  <section id="cards" class="on">
+    <div class="hint">🖐 그림 카드를 누르면 질문과 대답을 듣고 볼 수 있어요. <span class="tag tb card" style="cursor:default">교과서</span> 표시는 교과서 활동 표현, <span class="tag new card" style="cursor:default">NEW</span> 표시는 추가 표현이에요.</div>
+    <div class="grid" id="cardGrid"></div>
+  </section>
+
+  <!-- 2. Quiz -->
+  <section id="quiz">
+    <div class="hint">그림 속 <b>요일</b>과 <b>시각</b>을 보고 질문과 대답을 완성해요. 단어 카드를 순서대로 누르거나, 직접 입력해 보세요.</div>
+    <div class="seg" id="levelSeg">
+      <button data-lv="q" class="on">질문 만들기</button>
+      <button data-lv="a">대답 만들기</button>
+      <button data-lv="type">직접 쓰기 (도전!)</button>
+    </div>
+    <div class="score"><span class="pill" id="scoreBox">⭐ 0 / 0</span><span class="pill" id="streakBox">🔥 연속 0</span></div>
+    <div class="stage">
+      <div class="scene"><img id="qImg" alt=""><span class="day" id="qDay"></span><span class="clock" id="qClock"></span></div>
+      <div class="panel">
+        <div class="q-ko" id="qKo"></div>
+        <div class="sub" id="qGiven"></div>
+        <div id="buildArea">
+          <div class="slot" id="slot"></div>
+          <div class="chips" id="chips"></div>
+        </div>
+        <div id="typeArea" style="display:none">
+          <input class="typed" id="typed" autocomplete="off" spellcheck="false" placeholder="여기에 영어 문장을 써 보세요">
+        </div>
+        <div class="result" id="result"></div>
+        <button class="btn" id="checkBtn">확인</button>
+        <button class="btn ghost" id="undoBtn">↩ 지우기</button>
+        <button class="btn ghost" id="listenBtn">🔊 듣기</button>
+        <button class="btn blue" id="nextBtn">다음 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Information gap -->
+  <section id="gap">
+    <div class="hint">
+      <b>방법</b> ① 내 일과표에 시각을 적거나 [무작위 채우기]를 눌러요. ② [가리기]를 누르면 친구가 볼 수 없게 시각이 숨겨져요.
+      ③ 친구가 <i>“What time do you ___ on ___?”</i> 하고 물으면 칸을 눌러 확인하고 대답해요. ④ 아래 대화 예시로 연습해요.
+    </div>
+    <div style="margin-bottom:10px">
+      <button class="btn" id="randFill">🎲 무작위 채우기</button>
+      <button class="btn ghost" id="clearFill">🧹 비우기</button>
+      <button class="btn blue" id="hideToggle">🙈 가리기</button>
+    </div>
+    <div class="tblwrap"><table id="weekTbl"></table></div>
+    <div class="talk" id="talk"></div>
+  </section>
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <img id="mImg" alt="">
+    <div class="bubble" id="mQ"></div>
+    <div class="bubble a" id="mA"></div>
+    <div class="sub" id="mKo"></div>
+    <div class="seg" id="mDays" style="justify-content:center;margin-top:10px"></div>
+    <div style="margin-top:8px">
+      <button class="btn ghost" id="mPrev">◀</button>
+      <button class="btn" id="mSpeak">🔊 듣기</button>
+      <button class="btn ghost" id="mNext">▶</button>
+      <button class="btn ghost" id="mClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<footer>그림: Canva AI 이미지 생성 · 발음: 브라우저 음성(TTS)</footer>
+
+<script>
+/* ---------- data ---------- */
+const ACTS = [
+  {id:'getup',    q:'get up',             a:'get up',             ko:'일어나다',        tb:true,  img:'images/getup.jpg',    def:'6:30', weekdayOnly:false, range:[6,9]},
+  {id:'breakfast',q:'eat breakfast',      a:'eat breakfast',      ko:'아침을 먹다',     tb:true,  img:'images/breakfast.jpg',def:'7:40', weekdayOnly:false, range:[6,9]},
+  {id:'school',   q:'go to school',       a:'go to school',       ko:'학교에 가다',     tb:true,  img:'images/school.jpg',   def:'8:10', weekdayOnly:true,  range:[7,8]},
+  {id:'lunch',    q:'eat lunch',          a:'eat lunch',          ko:'점심을 먹다',     tb:false, img:'images/lunch.jpg',    def:'12:20',weekdayOnly:false, range:[12,13]},
+  {id:'english',  q:'study English',      a:'study English',      ko:'영어를 공부하다', tb:true,  img:'images/english.jpg',  def:'3:30', weekdayOnly:false, range:[3,8]},
+  {id:'academy',  q:'go to the academy',  a:'go to the academy',  ko:'학원에 가다',     tb:false, img:'images/academy.jpg',  def:'4:00', weekdayOnly:true,  range:[2,6]},
+  {id:'soccer',   q:'play soccer',        a:'play soccer',        ko:'축구를 하다',     tb:false, img:'images/soccer.jpg',   def:'2:30', weekdayOnly:false, range:[2,5]},
+  {id:'home',     q:'come home',          a:'come home',          ko:'집에 오다',       tb:true,  img:'images/home.jpg',     def:'6:00', weekdayOnly:false, range:[2,7]},
+  {id:'homework', q:'do your homework',   a:'do my homework',     ko:'숙제를 하다',     tb:false, img:'images/homework.jpg', def:'5:00', weekdayOnly:false, range:[4,9]},
+  {id:'dinner',   q:'eat dinner',         a:'eat dinner',         ko:'저녁을 먹다',     tb:false, img:'images/dinner.jpg',   def:'6:30', weekdayOnly:false, range:[6,7]},
+  {id:'tv',       q:'watch TV',           a:'watch TV',           ko:'TV를 보다',       tb:false, img:'images/tv.jpg',       def:'8:00', weekdayOnly:false, range:[7,9]},
+  {id:'bed',      q:'go to bed',          a:'go to bed',          ko:'잠자리에 들다',   tb:true,  img:'images/bed.jpg',      def:'9:30', weekdayOnly:false, range:[9,11]},
+];
+const DAYS = [
+  {en:'Monday',ko:'월요일',s:'Mon'},{en:'Tuesday',ko:'화요일',s:'Tue'},{en:'Wednesday',ko:'수요일',s:'Wed'},
+  {en:'Thursday',ko:'목요일',s:'Thu'},{en:'Friday',ko:'금요일',s:'Fri'},{en:'Saturday',ko:'토요일',s:'Sat'},{en:'Sunday',ko:'일요일',s:'Sun'}
+];
+const NUM = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve',
+  'thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+const TENS = {2:'twenty',3:'thirty',4:'forty',5:'fifty'};
+function minWords(m){ if(m===0) return ''; if(m<10) return 'oh '+NUM[m]; if(m<20) return NUM[m];
+  return TENS[Math.floor(m/10)] + (m%10 ? '-'+NUM[m%10] : ''); }
+function timeWords(t){ const [h,m]=t.split(':').map(Number); const w=minWords(m); return NUM[h]+(w?' '+w:''); }
+function qSent(a,day){ return `What time do you ${a.q}${day?' on '+day.en:''}?`; }
+function aSent(a,t,day){ return `I ${a.a} at ${timeWords(t)}${day?' on '+day.en:''}.`; }
+const rnd = n => Math.floor(Math.random()*n);
+const pick = arr => arr[rnd(arr.length)];
+function randTime(a){ const [lo,hi]=a.range; let h=lo+rnd(hi-lo+1); h = ((h-1)%12)+1; const m=pick([0,10,20,30,40,50,0,30]); return h+':'+String(m).padStart(2,'0'); }
+
+/* ---------- speech ---------- */
+function say(...texts){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const v=speechSynthesis.getVoices().find(v=>/en[-_]US/i.test(v.lang));
+  texts.forEach(text=>{ const u=new SpeechSynthesisUtterance(text.replace(/-/g,' ')); u.lang='en-US'; u.rate=.85; if(v) u.voice=v; speechSynthesis.speak(u); });
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.tab));
+});
+
+/* ---------- 1. cards ---------- */
+const grid=document.getElementById('cardGrid');
+ACTS.forEach((a,i)=>{
+  const d=document.createElement('div'); d.className='card';
+  d.innerHTML=`<img src="${a.img}" alt="${a.q}" loading="lazy"><div class="t"><div class="en">${a.q.replace('your','my')}<span class="tag ${a.tb?'tb':'new'}">${a.tb?'교과서':'NEW'}</span></div><div class="ko">${a.ko}</div></div>`;
+  d.onclick=()=>openCard(i); grid.appendChild(d);
+});
+let mIdx=0, mDay=null;
+const mDays=document.getElementById('mDays');
+[null,...DAYS].forEach(d=>{
+  const b=document.createElement('button'); b.textContent=d?d.s:'요일 없이'; if(!d) b.classList.add('on');
+  b.onclick=()=>{ mDay=d; [...mDays.children].forEach(x=>x.classList.toggle('on',x===b)); renderCard(); };
+  mDays.appendChild(b);
+});
+function openCard(i){ mIdx=i; document.getElementById('modal').classList.add('on'); renderCard(); }
+function renderCard(){
+  const a=ACTS[mIdx];
+  document.getElementById('mImg').src=a.img;
+  document.getElementById('mQ').textContent='Q. '+qSent(a,mDay);
+  document.getElementById('mA').textContent='A. '+aSent(a,a.def,mDay);
+  document.getElementById('mKo').textContent=`${mDay?mDay.ko+'에 ':''}몇 시에 ${a.ko.replace(/다$/,'니')}? — ${a.def}에 ${a.ko.replace(/다$/,'요')}.`;
+}
+document.getElementById('mSpeak').onclick=()=>{ const a=ACTS[mIdx]; say(qSent(a,mDay), aSent(a,a.def,mDay)); };
+document.getElementById('mPrev').onclick=()=>{ mIdx=(mIdx+ACTS.length-1)%ACTS.length; renderCard(); };
+document.getElementById('mNext').onclick=()=>{ mIdx=(mIdx+1)%ACTS.length; renderCard(); };
+document.getElementById('mClose').onclick=()=>document.getElementById('modal').classList.remove('on');
+document.getElementById('modal').onclick=e=>{ if(e.target.id==='modal') e.target.classList.remove('on'); };
+
+/* ---------- 2. quiz ---------- */
+let level='q', cur=null, built=[], score=0, total=0, streak=0, answered=false;
+document.querySelectorAll('#levelSeg button').forEach(b=>b.onclick=()=>{
+  level=b.dataset.lv; document.querySelectorAll('#levelSeg button').forEach(x=>x.classList.toggle('on',x===b)); newQ();
+});
+const norm=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/-/g,' ').replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ').trim();
+function tokens(s){ return s.replace(/[?.]$/,'').split(' '); }
+function newQ(){
+  let a=pick(ACTS), day=pick(DAYS);
+  if(a.weekdayOnly) day=DAYS[rnd(5)];
+  cur={a,day,t:randTime(a)};
+  cur.target = level==='a' ? aSent(a,cur.t,day) : (level==='q' ? qSent(a,day) : pick([qSent(a,day), aSent(a,cur.t,day)]));
+  cur.isQ = cur.target.endsWith('?');
+  document.getElementById('qImg').src=a.img;
+  document.getElementById('qDay').textContent=day.en;
+  document.getElementById('qClock').textContent=cur.t;
+  document.getElementById('qKo').textContent = cur.isQ
+    ? `❓ 친구에게 물어보세요: “${day.ko}에 몇 시에 ${a.ko.replace(/다$/,'니')}?”`
+    : `💬 대답해 보세요: “${day.ko}에는 ${cur.t}에 ${a.ko.replace(/다$/,'요')}.”`;
+  document.getElementById('qGiven').textContent = cur.isQ ? '' : 'Q. '+qSent(a,day);
+  built=[]; answered=false;
+  const r=document.getElementById('result'); r.textContent=''; r.className='result';
+  const typeMode = level==='type';
+  document.getElementById('buildArea').style.display=typeMode?'none':'block';
+  document.getElementById('typeArea').style.display=typeMode?'block':'none';
+  document.getElementById('undoBtn').style.display=typeMode?'none':'';
+  const ti=document.getElementById('typed'); ti.value=''; if(typeMode) ti.focus();
+  const toks=tokens(cur.target); const shuffled=[...toks].sort(()=>Math.random()-.5);
+  cur.pool=shuffled.map((w,i)=>({w,i,used:false}));
+  renderChips();
+}
+function renderChips(){
+  const slot=document.getElementById('slot'), chips=document.getElementById('chips');
+  slot.innerHTML=''; chips.innerHTML='';
+  built.forEach(p=>{ const c=document.createElement('span'); c.className='chip'; c.textContent=p.w; slot.appendChild(c); });
+  if(built.length) slot.lastChild.textContent += (cur.isQ && built.length===cur.pool.length) ? '?' : (built.length===cur.pool.length?'.':'');
+  cur.pool.forEach(p=>{ if(p.used) return; const c=document.createElement('span'); c.className='chip'; c.textContent=p.w;
+    c.onclick=()=>{ if(answered) return; p.used=true; built.push(p); renderChips(); }; chips.appendChild(c); });
+}
+document.getElementById('undoBtn').onclick=()=>{ if(answered||!built.length) return; built.pop().used=false; renderChips(); };
+function check(){
+  if(answered) return newQ();
+  const r=document.getElementById('result');
+  const attempt = level==='type' ? document.getElementById('typed').value : built.map(p=>p.w).join(' ');
+  if(!norm(attempt)) return;
+  const ok = norm(attempt)===norm(cur.target) ||
+    (!cur.isQ && norm(attempt)===norm(cur.target.replace(/ at ([^.]+?) on (\w+)\./,' on $2 at $1.')));
+  total++; answered=true;
+  if(ok){ score++; streak++; r.className='result ok'; r.textContent='🎉 정답! '+cur.target; }
+  else { streak=0; r.className='result bad'; r.textContent='🙂 정답: '+cur.target; }
+  document.getElementById('scoreBox').textContent=`⭐ ${score} / ${total}`;
+  document.getElementById('streakBox').textContent=`🔥 연속 ${streak}`;
+  say(cur.target);
+}
+document.getElementById('checkBtn').onclick=check;
+document.getElementById('typed').addEventListener('keydown',e=>{ if(e.key==='Enter') check(); });
+document.getElementById('listenBtn').onclick=()=>say(cur.target);
+document.getElementById('nextBtn').onclick=newQ;
+
+/* ---------- 3. info gap ---------- */
+const GAP_ACTS=['getup','academy','homework','dinner','tv','bed'].map(id=>ACTS.find(a=>a.id===id));
+const tbl=document.getElementById('weekTbl'); let hidden=false;
+const store=JSON.parse(localStorage.getItem('wtdy-week')||'{}');
+function buildTable(){
+  let h='<tr><th>하는 일</th>'+DAYS.map(d=>`<th>${d.en}<br><small>${d.ko}</small></th>`).join('')+'</tr>';
+  GAP_ACTS.forEach(a=>{
+    h+=`<tr><td class="act"><img src="${a.img}" alt="">${a.q.replace('your','my')}</td>`;
+    DAYS.forEach((d,j)=>{
+      const k=a.id+'-'+j, v=store[k]||'';
+      h+=`<td class="click" data-k="${k}" data-a="${a.id}" data-d="${j}"><input data-k="${k}" value="${v}" placeholder="${a.weekdayOnly&&j>4?'—':'0:00'}" class="${v?'filled':''}"></td>`;
+    });
+    h+='</tr>';
+  });
+  tbl.innerHTML=h;
+  tbl.querySelectorAll('input').forEach(inp=>{
+    inp.oninput=()=>{ const v=inp.value.trim(); if(v) store[inp.dataset.k]=v; else delete store[inp.dataset.k];
+      inp.classList.toggle('filled',!!v); localStorage.setItem('wtdy-week',JSON.stringify(store)); };
+    inp.onfocus=()=>{ if(hidden) inp.blur(); };
+  });
+  tbl.querySelectorAll('td.click').forEach(td=>td.onclick=()=>{
+    const a=ACTS.find(x=>x.id===td.dataset.a), d=DAYS[+td.dataset.d], t=store[td.dataset.k];
+    if(!hidden) return;
+    const inp=td.querySelector('input'); inp.classList.remove('gap-hidden');
+    setTimeout(()=>inp.classList.add('gap-hidden'),2500);
+    if(/^\d{1,2}:\d{2}$/.test(t||'')) showTalk(a,d,t);
+  });
+  applyHide(); renderTalk();
+}
+function applyHide(){
+  tbl.querySelectorAll('input').forEach(i=>{ i.classList.toggle('gap-hidden',hidden); i.readOnly=hidden; });
+  document.getElementById('hideToggle').textContent = hidden ? '👀 보이기' : '🙈 가리기';
+}
+document.getElementById('hideToggle').onclick=()=>{ hidden=!hidden; applyHide(); };
+document.getElementById('randFill').onclick=()=>{
+  GAP_ACTS.forEach(a=>DAYS.forEach((d,j)=>{ const k=a.id+'-'+j; if(a.weekdayOnly&&j>4){delete store[k];return;} store[k]=randTime(a); }));
+  localStorage.setItem('wtdy-week',JSON.stringify(store)); buildTable();
+};
+document.getElementById('clearFill').onclick=()=>{ Object.keys(store).forEach(k=>delete store[k]); localStorage.removeItem('wtdy-week'); buildTable(); };
+function lineHTML(who,text){ return `<div class="line"><span><b>${who}</b> ${text}</span><button class="speak" data-say="${text}">🔊</button></div>`; }
+function showTalk(a,d,t){
+  const box=document.getElementById('talk');
+  box.innerHTML = lineHTML('A:',qSent(a,d)) + lineHTML('B:',aSent(a,t,d));
+  box.querySelectorAll('.speak').forEach(b=>b.onclick=()=>say(b.dataset.say));
+}
+function renderTalk(){
+  const a=ACTS.find(x=>x.id==='academy'), d=DAYS[0];
+  showTalk(a,d,store['academy-0']&&/^\d{1,2}:\d{2}$/.test(store['academy-0'])?store['academy-0']:'4:00');
+}
+buildTable();
+newQ();
+</script>
+</body>
+</html>
