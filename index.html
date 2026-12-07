@@ -115,6 +115,8 @@
     <div class="grid" id="gridTb"></div>
     <h2>✨ 더 알아보기 <span class="tag new">12개</span></h2>
     <div class="grid" id="gridNew"></div>
+    <h2>⛪ 일요일·주말 표현 <span class="tag new">3개</span></h2>
+    <div class="grid" id="gridSun"></div>
   </section>
 
   <section id="p2">
@@ -154,6 +156,9 @@ const ACTS = [
   {id:'dog',      q:'walk your dog',        a:'walk my dog',          ko:'개를 산책시키다'},
   {id:'piano',    q:'practice the piano',   a:'practice the piano',   ko:'피아노를 연습하다'},
   {id:'games',    q:'play computer games',  a:'play computer games',  ko:'컴퓨터 게임을 하다'},
+  {id:'church',   q:'go to church',         a:'go to church',         ko:'교회에 가다',        sun:true},
+  {id:'temple',   q:'go to the temple',     a:'go to the temple',     ko:'절에 가다',          sun:true},
+  {id:'cathedral',q:'go to Catholic church',a:'go to Catholic church',ko:'성당에 가다',        sun:true},
 ];
 ACTS.forEach(a=>a.img=`images/${a.id}.jpg`);
 const byId = id => ACTS.find(a=>a.id===id);
@@ -231,14 +236,15 @@ function cardHTML(a){
   return `<div class="card ${on?'picked':''} ${off?'off':''}" data-id="${a.id}">
     <img src="${a.img}" alt="${esc(a.a)}" loading="lazy" data-say="1">
     ${off?'':`<button class="pick">${on?'✓ '+d.s:'＋ '+d.s}</button>`}
-    <div class="t"><div class="en">${words(a.a)} <span class="tag ${a.tb?'tb':'new'}">${a.tb?'교과서':'NEW'}</span></div>
+    <div class="t"><div class="en">${words(a.a)} <span class="tag ${a.tb?'tb':'new'}">${a.tb?'교과서':a.sun?'주말':'NEW'}</span></div>
     <div class="ko">${a.ko}</div>
     <div class="used">${off?'주말에는 안 가요':used?'📅 '+used:''}</div></div></div>`;
 }
 function renderP1(){
   dayTabs(document.getElementById('days1'),1);
   document.getElementById('gridTb').innerHTML=ACTS.filter(a=>a.tb).map(cardHTML).join('');
-  document.getElementById('gridNew').innerHTML=ACTS.filter(a=>!a.tb).map(cardHTML).join('');
+  document.getElementById('gridNew').innerHTML=ACTS.filter(a=>!a.tb&&!a.sun).map(cardHTML).join('');
+  document.getElementById('gridSun').innerHTML=ACTS.filter(a=>a.sun).map(cardHTML).join('');
   const n=nPlanned();
   document.getElementById('msg1').textContent = n<7 ? `${DAYS[curDay].ko}에 하는 일을 골라요 (${n}/7)` : '🎉 7개 요일을 모두 골랐어요!';
   document.getElementById('goP2').disabled = n<7;
