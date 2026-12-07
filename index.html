@@ -64,14 +64,18 @@
   .seg button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:15px;font-family:inherit;min-width:44px}
   .seg button.on{background:var(--accent2);color:#fff;border-color:var(--accent2)}
   .seg button:disabled{opacity:.3;cursor:default}
-  .slot{min-height:54px;border:2px dashed #c9bda9;border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fffdf9}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-  .chip{background:#fff3e6;border:2px solid #ffc999;border-radius:10px;padding:7px 12px;font-size:18px;font-weight:700;cursor:pointer;user-select:none}
-  .slot .chip{background:#e9f2ff;border-color:#9cc2ff}
   .result{font-weight:800;font-size:17px;min-height:24px;margin:6px 0}
   .result.ok{color:var(--ok)} .result.bad{color:var(--bad)}
   .sent{font-size:clamp(18px,2.4vw,22px);font-weight:800;line-height:1.5}
   .sent.a{color:var(--accent2)}
+  .opts{display:grid;gap:8px}
+  .opt{display:flex;gap:6px;align-items:stretch}
+  .opt .speak{border:2px solid var(--line);background:#fff;border-radius:12px;cursor:pointer;font-size:18px;padding:0 10px}
+  .pickq{flex:1;text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .pickq:hover:not(:disabled){border-color:var(--accent2)}
+  .opt.right .pickq{background:#e5f7ee;border-color:var(--ok);color:#13744a}
+  .opt.wrong .pickq{background:#fdecec;border-color:var(--bad);color:#a02b2f;text-decoration:line-through}
+  .opt:not(.right) .pickq:disabled{opacity:.45}
   .lbl{font-size:13px;color:var(--muted);font-weight:700;margin:8px 0 4px}
   .empty{text-align:center;padding:40px 10px;color:var(--muted);background:#fff;border-radius:18px;border:2px dashed var(--line)}
   .talk{display:grid;gap:12px}
@@ -117,7 +121,7 @@
   </section>
 
   <section id="p2">
-    <div class="hint">① <b>요일</b>을 고르고 → ② 단어 카드로 <b>질문</b>을 완성하고 → ③ 나의 <b>시각</b>을 골라 <b>내 대답</b>을 만들어요. 완성한 문장은 ③ 말하기 녹음으로 넘어가요.</div>
+    <div class="hint">① <b>요일</b>을 고르고 → ② 알맞은 <b>질문</b>을 고르고 → ③ 나의 <b>시각</b>을 골라 <b>내 대답</b>을 만들어요. 완성한 문장은 ③ 말하기 녹음으로 넘어가요.</div>
     <div id="p2body"></div>
   </section>
 
@@ -232,7 +236,6 @@ let cur=0;
 const HOURS=[1,2,3,4,5,6,7,8,9,10,11,12], MINS=[0,10,15,20,30,40,45,50];
 const W=id=>(work[id]??={});
 function shuffle(arr){let r;do{r=[...arr];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}}while(r.length>2&&r.every((x,i)=>x===arr[i]));return r;}
-const toks=s=>s.replace(/[?.]$/,'').split(' ');
 function renderP2(){
   const box=document.getElementById('p2body');
   if(!picked.length){ box.innerHTML=`<div class="empty">아직 고른 표현이 없어요.<br><br><button class="btn" id="back1">◀ ① 표현 고르러 가기</button></div>`; box.querySelector('#back1').onclick=()=>go('p1'); return; }
@@ -242,15 +245,19 @@ function renderP2(){
   const prog=picked.map((id,i)=>`<span class="${i===cur?'cur':''} ${work[id]?.done?'done':''}" data-i="${i}" title="${esc(byId(id).a)}">${i+1}</span>`).join('');
   let qhtml='';
   if(d){
-    const target=toks(qSent(a,d));
-    if(!w.pool||w.poolFor!==qSent(a,d)){ w.pool=shuffle(target.map(t=>({t}))); w.built=[]; w.qok=false; w.poolFor=qSent(a,d); save(); }
-    const used=new Set(w.built);
-    qhtml = w.qok
-      ? `<div class="sent">${words(qSent(a,d))}</div><div class="result ok">🎉 잘했어요!</div>`
-      : `<div class="slot">${w.built.map(k=>`<span class="chip">${esc(w.pool[k].t)}</span>`).join('')}</div>
-         <div class="chips">${w.pool.map((p,k)=>used.has(k)?'':`<span class="chip" data-k="${k}">${esc(p.t)}</span>`).join('')}</div>
-         <div class="result" id="qres"></div>
-         <button class="btn sm" id="qCheck">확인</button> <button class="btn ghost sm" id="qUndo">↩ 지우기</button> <button class="btn ghost sm" id="qHint">💡 들어보기</button>`;
+    const right=qSent(a,d);
+    if(!w.opts||w.optsFor!==right){
+      const other=DAYS.filter(x=>x!==d&&!(a.weekday&&DAYS.indexOf(x)>4));
+      const wrong=shuffle([
+        `What time do you ${a.q} on ${other[Math.floor(Math.random()*other.length)].en}?`,
+        `What time you ${a.q} on ${d.en}?`,
+        `What time do you ${a.q} at ${d.en}?`,
+        `What time are you ${a.q} on ${d.en}?`]).slice(0,2);
+      w.opts=shuffle([right,...wrong]); w.optsFor=right; w.qok=false; w.miss=[]; save();
+    }
+    qhtml = `<div class="opts">${w.opts.map((o,k)=>`<div class="opt ${w.qok&&o===right?'right':''} ${w.miss?.includes(k)?'wrong':''}">
+        <button class="speak" data-k="${k}" title="듣기">🔊</button><button class="pickq" data-k="${k}" ${w.qok?'disabled':''}>${esc(o)}</button></div>`).join('')}</div>
+      <div class="result ${w.qok?'ok':w.miss?.length?'bad':''}">${w.qok?'🎉 잘했어요! 이제 내 대답을 골라요.':w.miss?.length?'앗! 그림 속 요일과 문장 순서를 다시 확인해 봐요.':''}</div>`;
   }
   box.innerHTML=`
     <div class="prog">${prog}</div>
@@ -260,7 +267,7 @@ function renderP2(){
       <div>
         <div class="step ${d?'ok':''}"><h3><b>1</b>요일을 골라요</h3>
           <div class="seg" id="daySeg">${DAYS.map((x,i)=>`<button data-d="${i}" class="${w.day===i?'on':''}" ${a.weekday&&i>4?'disabled':''}>${x.s}<br><small>${x.ko}</small></button>`).join('')}</div></div>
-        <div class="step ${d?'':'lock'} ${w.qok?'ok':''}"><h3><b>2</b>질문을 만들어요 <span style="font-weight:600;color:var(--muted);font-size:14px">${d?'“'+koQ(a,d)+'”':''}</span></h3>${qhtml||'<div class="note">요일을 먼저 골라요.</div>'}</div>
+        <div class="step ${d?'':'lock'} ${w.qok?'ok':''}"><h3><b>2</b>알맞은 질문을 골라요 <span style="font-weight:600;color:var(--muted);font-size:14px">${d?'“'+koQ(a,d)+'”':''}</span></h3>${qhtml||'<div class="note">요일을 먼저 골라요.</div>'}</div>
         <div class="step ${w.qok?'':'lock'} ${hasT?'ok':''}"><h3><b>3</b>내 대답을 골라요 — 나는 몇 시에?</h3>
           <div class="lbl">시 (hour)</div><div class="seg" id="hSeg">${HOURS.map(h=>`<button data-h="${h}" class="${w.h===h?'on':''}">${h}</button>`).join('')}</div>
           <div class="lbl">분 (minute)</div><div class="seg" id="mSeg">${MINS.map(m=>`<button data-m="${m}" class="${w.m===m?'on':''}">:${String(m).padStart(2,'0')}</button>`).join('')}</div>
@@ -276,14 +283,12 @@ function renderP2(){
   const $=id=>box.querySelector('#'+id);
   box.querySelectorAll('.prog span').forEach(s=>s.onclick=()=>{cur=+s.dataset.i;renderP2();});
   box.querySelectorAll('#daySeg button').forEach(b=>b.onclick=()=>{w.day=+b.dataset.d;w.done=false;save();renderP2();say(DAYS[w.day].en);});
-  box.querySelectorAll('.chips .chip').forEach(c=>c.onclick=()=>{w.built.push(+c.dataset.k);say(w.pool[+c.dataset.k].t);save();renderP2();});
-  if($('qUndo')) $('qUndo').onclick=()=>{w.built.pop();save();renderP2();};
-  if($('qHint')) $('qHint').onclick=()=>say(qSent(a,d));
-  if($('qCheck')) $('qCheck').onclick=()=>{
-    const got=w.built.map(k=>w.pool[k].t).join(' '), want=toks(qSent(a,d)).join(' ');
-    if(got===want){ w.qok=true; save(); say(qSent(a,d)); renderP2(); }
-    else { const r=$('qres'); r.className='result bad'; r.textContent=w.built.length<w.pool.length?'단어를 모두 넣어 보세요!':'순서를 다시 생각해 봐요. 💡 들어보기를 눌러 보세요.'; }
-  };
+  box.querySelectorAll('.opt .speak').forEach(b=>b.onclick=()=>say(w.opts[+b.dataset.k]));
+  box.querySelectorAll('.opt .pickq').forEach(b=>b.onclick=()=>{
+    const k=+b.dataset.k;
+    if(w.opts[k]===qSent(a,d)){ w.qok=true; say(qSent(a,d)); } else { w.miss=[...(w.miss||[]),k]; }
+    save(); renderP2();
+  });
   box.querySelectorAll('#hSeg button').forEach(b=>b.onclick=()=>{w.h=+b.dataset.h;if(w.m==null)w.m=0;w.done=false;save();renderP2();});
   box.querySelectorAll('#mSeg button').forEach(b=>b.onclick=()=>{w.m=+b.dataset.m;if(w.h==null)w.h=7;w.done=false;save();renderP2();});
   if($('listenQA')) $('listenQA').onclick=()=>say(qSent(a,d),aSent(a,d,w.h,w.m));
