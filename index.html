@@ -17,13 +17,12 @@
   nav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:12px}
   nav button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:10px 18px;font-size:16px;font-weight:800;cursor:pointer;color:var(--ink);font-family:inherit}
   nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  nav button.locked{opacity:.5}
   nav .arrow{align-self:center;color:#c9bda9;font-weight:900}
   main{max-width:1100px;margin:0 auto;padding:6px 16px 60px}
   section{display:none} section.on{display:block}
   .hint{background:#fff;border:2px dashed var(--line);border-radius:14px;padding:10px 14px;color:var(--muted);margin:6px 0 14px;font-size:15px;line-height:1.6}
-  h2{font-size:20px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
-  .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:2px solid var(--line)}
-  .bar .cnt{font-weight:800;margin-left:auto}
+  h2{font-size:20px;margin:20px 0 10px;display:flex;align-items:center;gap:8px}
   .btn{border:none;border-radius:12px;padding:11px 16px;font-size:16px;font-weight:800;cursor:pointer;background:var(--accent);color:#fff;font-family:inherit}
   .btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
   .btn.blue{background:var(--accent2)} .btn.red{background:var(--bad)} .btn.green{background:var(--ok)}
@@ -34,21 +33,33 @@
   .w{cursor:pointer;border-radius:5px;padding:0 1px;transition:background .1s}
   .w:hover{background:#fff0b3}
   .w.say{background:#ffd84d}
+  /* day tabs */
+  .week{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px;border-bottom:2px solid var(--line)}
+  .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .dtab{border:2px solid var(--line);background:#fff;border-radius:14px;padding:6px 4px;cursor:pointer;text-align:center;font-family:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:3px}
+  .dtab b{font-size:16px} .dtab small{font-size:12px;color:var(--muted)}
+  .dtab img{width:44px;height:44px;border-radius:10px;object-fit:cover}
+  .dtab .ph{width:44px;height:44px;border-radius:10px;border:2px dashed #d8cbb6;display:grid;place-items:center;color:#c9bda9;font-weight:900}
+  .dtab .nm{font-size:11px;font-weight:700;line-height:1.2;min-height:26px}
+  .dtab.on{border-color:var(--accent);background:var(--sel)}
+  .dtab.done{box-shadow:inset 0 -5px 0 var(--ok)}
+  .weekbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .weekbar .msg{font-weight:800;flex:1}
+  @media (max-width:600px){.dtab img,.dtab .ph{width:34px;height:34px}.dtab .nm{display:none}}
+  /* cards */
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
   .card{background:var(--card);border-radius:18px;border:3px solid var(--line);overflow:hidden;position:relative;transition:border-color .12s}
   .card.picked{border-color:var(--accent);background:#fffaf4}
+  .card.off{opacity:.35}
   .card img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#f3ede4;cursor:pointer}
   .card .t{padding:10px 12px 12px}
   .card .en{font-weight:800;font-size:17px;line-height:1.35}
   .card .ko{color:var(--muted);font-size:14px;margin-top:2px}
-  .card .q{font-size:14px;margin-top:6px;color:#4a4757}
-  .pick{position:absolute;top:8px;right:8px;border:none;border-radius:999px;padding:7px 12px;font-weight:900;font-size:14px;cursor:pointer;background:rgba(255,255,255,.92);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.15);font-family:inherit}
+  .card .used{font-size:12px;color:var(--accent);font-weight:800;margin-top:4px;min-height:16px}
+  .pick{position:absolute;top:8px;right:8px;border:none;border-radius:999px;padding:7px 12px;font-weight:900;font-size:14px;cursor:pointer;background:rgba(255,255,255,.94);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.15);font-family:inherit}
   .card.picked .pick{background:var(--accent);color:#fff}
-  .prog{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-  .prog span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--line);font-weight:800;cursor:pointer}
-  .prog span.cur{border-color:var(--accent);background:var(--sel)}
-  .prog span.done{background:var(--ok);color:#fff;border-color:var(--ok)}
-  .stage{display:grid;grid-template-columns:minmax(220px,330px) minmax(0,1fr);gap:18px;align-items:start}
+  /* build */
+  .stage{display:grid;grid-template-columns:minmax(220px,330px) minmax(0,1fr);gap:18px;align-items:start;margin-top:14px}
   @media (max-width:760px){.stage{grid-template-columns:1fr}}
   .scene{position:relative;background:#fff;border-radius:20px;border:2px solid var(--line);overflow:hidden}
   .scene img{width:100%;display:block;aspect-ratio:1/1;object-fit:cover}
@@ -56,31 +67,22 @@
   .clock{position:absolute;right:10px;top:10px;background:#1f1f27;color:#ffd84d;font-family:"Courier New",monospace;font-weight:900;font-size:24px;padding:4px 10px;border-radius:10px}
   .scene .cap{padding:10px 12px;font-weight:800;font-size:18px}
   .step{background:#fff;border-radius:18px;border:2px solid var(--line);padding:14px;margin-bottom:12px}
-  .step.lock{opacity:.4;pointer-events:none}
   .step h3{margin:0 0 10px;font-size:17px}
   .step h3 b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;margin-right:6px;font-size:14px}
   .step.ok h3 b{background:var(--ok)}
   .seg{display:flex;gap:6px;flex-wrap:wrap}
   .seg button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:15px;font-family:inherit;min-width:44px}
   .seg button.on{background:var(--accent2);color:#fff;border-color:var(--accent2)}
-  .seg button:disabled{opacity:.3;cursor:default}
-  .result{font-weight:800;font-size:17px;min-height:24px;margin:6px 0}
-  .result.ok{color:var(--ok)} .result.bad{color:var(--bad)}
   .sent{font-size:clamp(18px,2.4vw,22px);font-weight:800;line-height:1.5}
   .sent.a{color:var(--accent2)}
-  .opts{display:grid;gap:8px}
-  .opt{display:flex;gap:6px;align-items:stretch}
-  .opt .speak{border:2px solid var(--line);background:#fff;border-radius:12px;cursor:pointer;font-size:18px;padding:0 10px}
-  .pickq{flex:1;text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink)}
-  .pickq:hover:not(:disabled){border-color:var(--accent2)}
-  .opt.right .pickq{background:#e5f7ee;border-color:var(--ok);color:#13744a}
-  .opt.wrong .pickq{background:#fdecec;border-color:var(--bad);color:#a02b2f;text-decoration:line-through}
-  .opt:not(.right) .pickq:disabled{opacity:.45}
+  .ko-s{color:var(--muted);font-size:14px;margin-top:2px}
   .lbl{font-size:13px;color:var(--muted);font-weight:700;margin:8px 0 4px}
-  .empty{text-align:center;padding:40px 10px;color:var(--muted);background:#fff;border-radius:18px;border:2px dashed var(--line)}
+  .empty{text-align:center;padding:40px 10px;color:var(--muted);background:#fff;border-radius:18px;border:2px dashed var(--line);line-height:1.7}
+  /* speaking */
   .talk{display:grid;gap:12px}
   .row{background:#fff;border-radius:18px;border:2px solid var(--line);padding:12px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:start}
   .row img{width:96px;height:96px;border-radius:12px;object-fit:cover}
+  .row .dl{font-weight:900;color:var(--accent2);font-size:14px}
   @media (max-width:520px){.row{grid-template-columns:1fr}.row img{width:100%;height:auto;aspect-ratio:2/1}}
   .row .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
   .row audio{height:36px;max-width:100%}
@@ -96,24 +98,19 @@
 <body>
 <header>
   <h1>⏰ What Time Do You Get Up?</h1>
-  <p>5학년 10단원 · 하루 일과 묻고 답하기 + 요일 붙여 말하기</p>
+  <p>5학년 10단원 · 요일별 하루 일과 묻고 답하기</p>
 </header>
 <nav>
-  <button data-tab="p1" class="on">① 표현 고르기</button><span class="arrow">›</span>
-  <button data-tab="p2">② 요일 넣어 문장 만들기</button><span class="arrow">›</span>
-  <button data-tab="p3">③ 말하기 녹음</button>
+  <button data-tab="p1" class="on">① 요일별 표현 고르기</button><span class="arrow">›</span>
+  <button data-tab="p2">② 요일별 문장 만들기</button><span class="arrow">›</span>
+  <button data-tab="p3" id="navP3">③ 말하기 녹음</button>
 </nav>
 <main>
   <section id="p1" class="on">
-    <div class="hint">🖐 <b>단어</b>를 누르면 그 단어를, <b>그림</b>을 누르면 질문 전체를 들을 수 있어요.
-      연습하고 싶은 표현의 <b>＋ 고르기</b>를 누른 뒤 <b>[연습하러 가기]</b>를 눌러요.</div>
-    <div class="bar">
-      <button class="btn ghost sm" id="pickTb">교과서 6개 고르기</button>
-      <button class="btn ghost sm" id="pickAll">전체 고르기</button>
-      <button class="btn ghost sm" id="pickNone">모두 해제</button>
-      <span class="cnt" id="pickCnt"></span>
-      <button class="btn" id="goP2">연습하러 가기 ▶</button>
-    </div>
+    <div class="hint">📅 <b>요일</b>을 누르고, 그 요일에 하는 일을 <b>하나</b> 골라요. 고르면 다음 요일로 넘어가요. 월요일부터 일요일까지 7개를 모두 채워 보세요!<br>
+      🖐 <b>단어</b>를 누르면 그 단어를, <b>그림</b>을 누르면 질문 전체를 들을 수 있어요.</div>
+    <div class="week"><div class="days" id="days1"></div>
+      <div class="weekbar"><span class="msg" id="msg1"></span><button class="btn" id="goP2">문장 만들러 가기 ▶</button></div></div>
     <h2>📘 교과서 표현 <span class="tag tb">6개</span></h2>
     <div class="grid" id="gridTb"></div>
     <h2>✨ 더 알아보기 <span class="tag new">12개</span></h2>
@@ -121,12 +118,14 @@
   </section>
 
   <section id="p2">
-    <div class="hint">① <b>요일</b>을 고르고 → ② 알맞은 <b>질문</b>을 고르고 → ③ 나의 <b>시각</b>을 골라 <b>내 대답</b>을 만들어요. 완성한 문장은 ③ 말하기 녹음으로 넘어가요.</div>
+    <div class="hint">요일마다 <b>질문</b>을 듣고 따라 읽은 뒤, 나는 <b>몇 시에</b> 하는지 골라 <b>내 대답</b>을 만들어요. 7개 요일을 모두 완성하면 ③ 말하기 녹음이 열려요.</div>
+    <div class="week"><div class="days" id="days2"></div>
+      <div class="weekbar"><span class="msg" id="msg2"></span><button class="btn" id="goP3">말하기 녹음하러 가기 ▶</button></div></div>
     <div id="p2body"></div>
   </section>
 
   <section id="p3">
-    <div class="hint">🎙 완성한 질문과 내 대답을 소리 내어 말하고 <b>녹음</b>해 보세요. <b>🔊 듣기</b>로 원어민 발음을 먼저 듣고, 녹음한 뒤 <b>내 목소리</b>와 비교해요.
+    <div class="hint">🎙 월요일부터 일요일까지 완성한 질문과 내 대답을 소리 내어 말하고 <b>녹음</b>해 보세요. <b>🔊 듣기</b>로 먼저 듣고, 녹음한 뒤 <b>내 목소리</b>와 비교해요.
       <span id="dictHint" style="display:none"> <b>🗣 말하고 확인</b>을 누르면 내가 말한 문장을 글자로 확인할 수 있어요.</span></div>
     <div id="p3body"></div>
     <input type="file" id="recFile" accept="audio/*" capture="user" hidden>
@@ -159,8 +158,8 @@ const ACTS = [
 ACTS.forEach(a=>a.img=`images/${a.id}.jpg`);
 const byId = id => ACTS.find(a=>a.id===id);
 const DAYS = [
-  {en:'Monday',ko:'월요일',s:'Mon'},{en:'Tuesday',ko:'화요일',s:'Tue'},{en:'Wednesday',ko:'수요일',s:'Wed'},
-  {en:'Thursday',ko:'목요일',s:'Thu'},{en:'Friday',ko:'금요일',s:'Fri'},{en:'Saturday',ko:'토요일',s:'Sat'},{en:'Sunday',ko:'일요일',s:'Sun'}
+  {en:'Monday',ko:'월요일',s:'Mon',k:'월'},{en:'Tuesday',ko:'화요일',s:'Tue',k:'화'},{en:'Wednesday',ko:'수요일',s:'Wed',k:'수'},
+  {en:'Thursday',ko:'목요일',s:'Thu',k:'목'},{en:'Friday',ko:'금요일',s:'Fri',k:'금'},{en:'Saturday',ko:'토요일',s:'Sat',k:'토'},{en:'Sunday',ko:'일요일',s:'Sun',k:'일'}
 ];
 const NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
 const TENS={2:'twenty',3:'thirty',4:'forty',5:'fifty'};
@@ -171,10 +170,15 @@ const qSent=(a,d)=>`What time do you ${a.q}${d?' on '+d.en:''}?`;
 const aSent=(a,d,h,m)=>`I ${a.a} at ${timeWords(h,m)}${d?' on '+d.en:''}.`;
 const koQ=(a,d)=>`${d?d.ko+'에 ':''}몇 시에 ${a.ko.replace(/다$/,'니')}?`;
 
+/* state: plan[dayIndex] = act id, times[dayIndex] = {h,m} */
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let picked = LS.get('wt-picked', ACTS.filter(a=>a.tb).map(a=>a.id)).filter(byId);
-let work = LS.get('wt-work', {});
-const save=()=>{LS.set('wt-picked',picked);LS.set('wt-work',work);};
+let plan  = LS.get('wt-plan', {});
+let times = LS.get('wt-times', {});
+const save=()=>{LS.set('wt-plan',plan);LS.set('wt-times',times);};
+const planned=i=>plan[i]&&byId(plan[i]);
+const isDone=i=>planned(i)&&times[i]&&times[i].h!=null&&times[i].m!=null;
+const nPlanned=()=>DAYS.filter((_,i)=>planned(i)).length;
+const nDone=()=>DAYS.filter((_,i)=>isDone(i)).length;
 
 let voice=null;
 const loadVoice=()=>{ const vs=speechSynthesis.getVoices(); voice=vs.find(v=>/en[-_]US/i.test(v.lang)&&/Samantha|Google|Jenny|Aria/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang))||null; };
@@ -192,156 +196,161 @@ document.addEventListener('click',e=>{
   w.classList.add('say'); setTimeout(()=>w.classList.remove('say'),600);
 },true);
 
+/* ---------- navigation ---------- */
 let tab='p1';
 function go(t){
+  if(t==='p3'&&nDone()<7){ t='p2'; }
   tab=t;
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));
-  if(t==='p2') renderP2(); if(t==='p3') renderP3();
+  render();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+function render(){
+  if(tab==='p1') renderP1(); if(tab==='p2') renderP2(); if(tab==='p3') renderP3();
+  const lock=nDone()<7, n3=document.getElementById('navP3');
+  n3.classList.toggle('locked',lock); n3.textContent=(lock?'🔒 ':'')+'③ 말하기 녹음';
+}
 
-/* ---------- 1. choose ---------- */
+/* shared day tabs */
+let curDay=0;
+function dayTabs(el, mode){
+  el.innerHTML=DAYS.map((d,i)=>{const a=planned(i);
+    return `<button class="dtab ${i===curDay?'on':''} ${(mode===1?a:isDone(i))?'done':''}" data-i="${i}">
+      <b>${d.s}</b><small>${d.ko}</small>
+      ${a?`<img src="${a.img}" alt="">`:'<span class="ph">?</span>'}
+      <span class="nm">${a?esc(a.a):'고르기 전'}</span></button>`;}).join('');
+  el.querySelectorAll('.dtab').forEach(b=>b.onclick=()=>{curDay=+b.dataset.i;render();});
+}
+
+/* ---------- 1. pick one activity per day ---------- */
 function cardHTML(a){
-  const on=picked.includes(a.id);
-  return `<div class="card ${on?'picked':''}" data-id="${a.id}">
+  const d=DAYS[curDay], on=plan[curDay]===a.id, off=a.weekday&&curDay>4;
+  const used=DAYS.filter((_,i)=>plan[i]===a.id).map(x=>x.k).join('·');
+  return `<div class="card ${on?'picked':''} ${off?'off':''}" data-id="${a.id}">
     <img src="${a.img}" alt="${esc(a.a)}" loading="lazy" data-say="1">
-    <button class="pick">${on?'✓ 골랐어요':'＋ 고르기'}</button>
+    ${off?'':`<button class="pick">${on?'✓ '+d.s:'＋ '+d.s}</button>`}
     <div class="t"><div class="en">${words(a.a)} <span class="tag ${a.tb?'tb':'new'}">${a.tb?'교과서':'NEW'}</span></div>
     <div class="ko">${a.ko}</div>
-    <div class="q">${words(qSent(a))}</div></div></div>`;
+    <div class="used">${off?'주말에는 안 가요':used?'📅 '+used:''}</div></div></div>`;
 }
 function renderP1(){
+  dayTabs(document.getElementById('days1'),1);
   document.getElementById('gridTb').innerHTML=ACTS.filter(a=>a.tb).map(cardHTML).join('');
   document.getElementById('gridNew').innerHTML=ACTS.filter(a=>!a.tb).map(cardHTML).join('');
-  document.getElementById('pickCnt').textContent=`${picked.length}개 골랐어요`;
-  document.getElementById('goP2').disabled=!picked.length;
+  const n=nPlanned();
+  document.getElementById('msg1').textContent = n<7 ? `${DAYS[curDay].ko}에 하는 일을 골라요 (${n}/7)` : '🎉 7개 요일을 모두 골랐어요!';
+  document.getElementById('goP2').disabled = n<7;
 }
 document.getElementById('p1').addEventListener('click',e=>{
   const card=e.target.closest('.card'); if(!card) return;
   const a=byId(card.dataset.id);
   if(e.target.closest('.pick')){
-    picked = picked.includes(a.id) ? picked.filter(x=>x!==a.id) : ACTS.map(x=>x.id).filter(x=>x===a.id||picked.includes(x));
-    save(); renderP1();
+    if(plan[curDay]!==a.id){ plan[curDay]=a.id; delete times[curDay]; }
+    save(); say(qSent(a,DAYS[curDay]));
+    const next=[1,2,3,4,5,6].map(k=>(curDay+k)%7).find(i=>!planned(i));
+    if(next!=null) curDay=next;
+    renderP1(); window.scrollTo({top:0,behavior:'smooth'});
   } else if(e.target.dataset.say){ say(qSent(a)); }
 });
-document.getElementById('pickTb').onclick=()=>{picked=ACTS.filter(a=>a.tb).map(a=>a.id);save();renderP1();};
-document.getElementById('pickAll').onclick=()=>{picked=ACTS.map(a=>a.id);save();renderP1();};
-document.getElementById('pickNone').onclick=()=>{picked=[];save();renderP1();};
-document.getElementById('goP2').onclick=()=>{cur=0;go('p2');};
+document.getElementById('goP2').onclick=()=>{curDay=DAYS.findIndex((_,i)=>!isDone(i)); if(curDay<0) curDay=0; go('p2');};
 
-/* ---------- 2. build ---------- */
-let cur=0;
+/* ---------- 2. build each day's Q & my A ---------- */
 const HOURS=[1,2,3,4,5,6,7,8,9,10,11,12], MINS=[0,10,15,20,30,40,45,50];
-const W=id=>(work[id]??={});
-function shuffle(arr){let r;do{r=[...arr];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}}while(r.length>2&&r.every((x,i)=>x===arr[i]));return r;}
 function renderP2(){
+  dayTabs(document.getElementById('days2'),2);
+  const n=nDone();
+  document.getElementById('msg2').textContent = n<7 ? `완성한 요일: ${n}/7` : '🎉 7개 요일 문장을 모두 완성했어요!';
+  document.getElementById('goP3').disabled = n<7;
   const box=document.getElementById('p2body');
-  if(!picked.length){ box.innerHTML=`<div class="empty">아직 고른 표현이 없어요.<br><br><button class="btn" id="back1">◀ ① 표현 고르러 가기</button></div>`; box.querySelector('#back1').onclick=()=>go('p1'); return; }
-  if(cur>=picked.length) cur=0;
-  const a=byId(picked[cur]), w=W(a.id), d=w.day!=null?DAYS[w.day]:null;
-  const hasT=w.h!=null&&w.m!=null;
-  const prog=picked.map((id,i)=>`<span class="${i===cur?'cur':''} ${work[id]?.done?'done':''}" data-i="${i}" title="${esc(byId(id).a)}">${i+1}</span>`).join('');
-  let qhtml='';
-  if(d){
-    const right=qSent(a,d);
-    if(!w.opts||w.optsFor!==right){
-      const other=DAYS.filter(x=>x!==d&&!(a.weekday&&DAYS.indexOf(x)>4));
-      const wrong=shuffle([
-        `What time do you ${a.q} on ${other[Math.floor(Math.random()*other.length)].en}?`,
-        `What time you ${a.q} on ${d.en}?`,
-        `What time do you ${a.q} at ${d.en}?`,
-        `What time are you ${a.q} on ${d.en}?`]).slice(0,2);
-      w.opts=shuffle([right,...wrong]); w.optsFor=right; w.qok=false; w.miss=[]; save();
-    }
-    qhtml = `<div class="opts">${w.opts.map((o,k)=>`<div class="opt ${w.qok&&o===right?'right':''} ${w.miss?.includes(k)?'wrong':''}">
-        <button class="speak" data-k="${k}" title="듣기">🔊</button><button class="pickq" data-k="${k}" ${w.qok?'disabled':''}>${esc(o)}</button></div>`).join('')}</div>
-      <div class="result ${w.qok?'ok':w.miss?.length?'bad':''}">${w.qok?'🎉 잘했어요! 이제 내 대답을 골라요.':w.miss?.length?'앗! 그림 속 요일과 문장 순서를 다시 확인해 봐요.':''}</div>`;
+  if(nPlanned()<7){
+    box.innerHTML=`<div class="empty">아직 하는 일을 고르지 않은 요일이 있어요. (${nPlanned()}/7)<br><button class="btn" id="back1">◀ ① 요일별 표현 고르러 가기</button></div>`;
+    box.querySelector('#back1').onclick=()=>{curDay=DAYS.findIndex((_,i)=>!planned(i));go('p1');};
+    return;
   }
+  const d=DAYS[curDay], a=planned(curDay), t=times[curDay]||{}, hasT=t.h!=null&&t.m!=null;
   box.innerHTML=`
-    <div class="prog">${prog}</div>
     <div class="stage">
-      <div class="scene"><img src="${a.img}" alt=""><span class="day" ${d?'':'hidden'}>${d?d.en:''}</span><span class="clock" ${hasT?'':'hidden'}>${hasT?clockTxt(w.h,w.m):''}</span>
+      <div class="scene"><img src="${a.img}" alt=""><span class="day">${d.en}</span><span class="clock" ${hasT?'':'hidden'}>${hasT?clockTxt(t.h,t.m):''}</span>
         <div class="cap">${words(a.a)} <span style="color:var(--muted);font-weight:600;font-size:15px">· ${a.ko}</span></div></div>
       <div>
-        <div class="step ${d?'ok':''}"><h3><b>1</b>요일을 골라요</h3>
-          <div class="seg" id="daySeg">${DAYS.map((x,i)=>`<button data-d="${i}" class="${w.day===i?'on':''}" ${a.weekday&&i>4?'disabled':''}>${x.s}<br><small>${x.ko}</small></button>`).join('')}</div></div>
-        <div class="step ${d?'':'lock'} ${w.qok?'ok':''}"><h3><b>2</b>알맞은 질문을 골라요 <span style="font-weight:600;color:var(--muted);font-size:14px">${d?'“'+koQ(a,d)+'”':''}</span></h3>${qhtml||'<div class="note">요일을 먼저 골라요.</div>'}</div>
-        <div class="step ${w.qok?'':'lock'} ${hasT?'ok':''}"><h3><b>3</b>내 대답을 골라요 — 나는 몇 시에?</h3>
-          <div class="lbl">시 (hour)</div><div class="seg" id="hSeg">${HOURS.map(h=>`<button data-h="${h}" class="${w.h===h?'on':''}">${h}</button>`).join('')}</div>
-          <div class="lbl">분 (minute)</div><div class="seg" id="mSeg">${MINS.map(m=>`<button data-m="${m}" class="${w.m===m?'on':''}">:${String(m).padStart(2,'0')}</button>`).join('')}</div>
-          ${hasT&&d?`<div class="lbl" style="margin-top:12px">내 대답</div><div class="sent a">${words(aSent(a,d,w.h,w.m))}</div>
+        <div class="step ok"><h3><b>1</b>질문을 듣고 따라 읽어요</h3>
+          <div class="sent">${words(qSent(a,d))}</div>
+          <div class="ko-s">“${koQ(a,d)}”</div>
+          <button class="btn ghost sm" id="listenQ" style="margin-top:8px">🔊 질문 듣기</button></div>
+        <div class="step ${hasT?'ok':''}"><h3><b>2</b>내 대답을 골라요 — 나는 ${d.ko}에 몇 시에?</h3>
+          <div class="lbl">시 (hour)</div><div class="seg" id="hSeg">${HOURS.map(h=>`<button data-h="${h}" class="${t.h===h?'on':''}">${h}</button>`).join('')}</div>
+          <div class="lbl">분 (minute)</div><div class="seg" id="mSeg">${MINS.map(m=>`<button data-m="${m}" class="${t.m===m?'on':''}">:${String(m).padStart(2,'0')}</button>`).join('')}</div>
+          ${hasT?`<div class="lbl" style="margin-top:12px">내 대답</div><div class="sent a">${words(aSent(a,d,t.h,t.m))}</div>
             <button class="btn ghost sm" id="listenQA" style="margin-top:6px">🔊 질문+대답 듣기</button>`:''}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn ghost" id="prevA" ${cur===0?'disabled':''}>◀ 이전</button>
-          <button class="btn green" id="saveA" ${w.qok&&hasT?'':'disabled'}>${cur<picked.length-1?'완성! 다음 표현 ▶':'완성! 말하기 녹음하러 가기 ▶'}</button>
+          <button class="btn ghost" id="prevD" ${curDay===0?'disabled':''}>◀ ${curDay>0?DAYS[curDay-1].ko:''}</button>
+          ${curDay<6?`<button class="btn green" id="nextD" ${hasT?'':'disabled'}>${DAYS[curDay+1].ko} ▶</button>`
+                    :`<button class="btn green" id="toP3" ${hasT&&n===7?'':'disabled'}>말하기 녹음하러 가기 ▶</button>`}
         </div>
       </div>
     </div>`;
   const $=id=>box.querySelector('#'+id);
-  box.querySelectorAll('.prog span').forEach(s=>s.onclick=()=>{cur=+s.dataset.i;renderP2();});
-  box.querySelectorAll('#daySeg button').forEach(b=>b.onclick=()=>{w.day=+b.dataset.d;w.done=false;save();renderP2();say(DAYS[w.day].en);});
-  box.querySelectorAll('.opt .speak').forEach(b=>b.onclick=()=>say(w.opts[+b.dataset.k]));
-  box.querySelectorAll('.opt .pickq').forEach(b=>b.onclick=()=>{
-    const k=+b.dataset.k;
-    if(w.opts[k]===qSent(a,d)){ w.qok=true; say(qSent(a,d)); } else { w.miss=[...(w.miss||[]),k]; }
-    save(); renderP2();
-  });
-  box.querySelectorAll('#hSeg button').forEach(b=>b.onclick=()=>{w.h=+b.dataset.h;if(w.m==null)w.m=0;w.done=false;save();renderP2();});
-  box.querySelectorAll('#mSeg button').forEach(b=>b.onclick=()=>{w.m=+b.dataset.m;if(w.h==null)w.h=7;w.done=false;save();renderP2();});
-  if($('listenQA')) $('listenQA').onclick=()=>say(qSent(a,d),aSent(a,d,w.h,w.m));
-  $('prevA').onclick=()=>{cur--;renderP2();};
-  $('saveA').onclick=()=>{w.done=true;save(); if(cur<picked.length-1){cur++;renderP2();} else go('p3');};
+  const setT=(k,v)=>{ times[curDay]={h:7,m:0,...times[curDay],[k]:v}; save(); render(); };
+  $('listenQ').onclick=()=>say(qSent(a,d));
+  box.querySelectorAll('#hSeg button').forEach(b=>b.onclick=()=>setT('h',+b.dataset.h));
+  box.querySelectorAll('#mSeg button').forEach(b=>b.onclick=()=>setT('m',+b.dataset.m));
+  if($('listenQA')) $('listenQA').onclick=()=>say(qSent(a,d),aSent(a,d,t.h,t.m));
+  $('prevD').onclick=()=>{curDay--;renderP2();};
+  if($('nextD')) $('nextD').onclick=()=>{curDay++;renderP2();};
+  if($('toP3')) $('toP3').onclick=()=>go('p3');
 }
+document.getElementById('goP3').onclick=()=>go('p3');
 
-/* ---------- 3. speak & record ---------- */
+/* ---------- 3. speak & record (after all 7 days) ---------- */
 const recs={};
 let mediaRec=null, recId=null, fileFor=null, dict=null, micBlocked=false;
-const doneList=()=>picked.map(byId).filter(a=>work[a.id]?.done && work[a.id].day!=null && work[a.id].h!=null);
 function renderP3(){
-  const box=document.getElementById('p3body'), list=doneList();
-  if(!list.length){ box.innerHTML=`<div class="empty">② 에서 완성한 문장이 아직 없어요.<br><br><button class="btn" id="back2">◀ ② 문장 만들러 가기</button></div>`; box.querySelector('#back2').onclick=()=>go('p2'); return; }
-  box.innerHTML=`<div class="talk">${list.map(a=>{const w=work[a.id],d=DAYS[w.day];return `
-    <div class="row" data-id="${a.id}"><img src="${a.img}" alt="">
-      <div><div class="sent" style="font-size:19px">Q. ${words(qSent(a,d))}</div>
-        <div class="sent a" style="font-size:19px">A. ${words(aSent(a,d,w.h,w.m))}</div>
+  const box=document.getElementById('p3body');
+  if(nDone()<7){ box.innerHTML=`<div class="empty">🔒 월요일부터 일요일까지 7개 문장을 모두 완성하면 열려요. (${nDone()}/7)<br><button class="btn" id="back2">◀ ② 문장 만들러 가기</button></div>`; box.querySelector('#back2').onclick=()=>go('p2'); return; }
+  box.innerHTML=`<div style="margin-bottom:10px"><button class="btn blue" id="playAll">🔊 월~일 전체 이어 듣기</button></div>
+    <div class="talk">${DAYS.map((d,i)=>{const a=planned(i),t=times[i];return `
+    <div class="row" data-i="${i}"><img src="${a.img}" alt="">
+      <div><div class="dl">${d.en} · ${d.ko}</div>
+        <div class="sent" style="font-size:19px">Q. ${words(qSent(a,d))}</div>
+        <div class="sent a" style="font-size:19px">A. ${words(aSent(a,d,t.h,t.m))}</div>
         <div class="tools">
           <button class="btn ghost sm" data-act="listen">🔊 듣기</button>
-          <button class="btn red sm ${recId===a.id?'rec-on':''}" data-act="rec">${recId===a.id?'⏹ 멈추기':'🎙 녹음하기'}</button>
-          ${recs[a.id]?`<audio controls src="${recs[a.id]}"></audio>`:'<span class="note">아직 녹음이 없어요</span>'}
+          <button class="btn red sm ${recId===i?'rec-on':''}" data-act="rec">${recId===i?'⏹ 멈추기':'🎙 녹음하기'}</button>
+          ${recs[i]?`<audio controls src="${recs[i]}"></audio>`:'<span class="note">아직 녹음이 없어요</span>'}
           ${dict?`<button class="btn blue sm" data-act="dict">🗣 말하고 확인</button>`:''}
         </div>
-        <div class="check" id="chk-${a.id}"></div></div></div>`;}).join('')}</div>
-    <div class="note" id="recNote" style="margin-top:10px">${micBlocked?'ℹ️ 이 화면에서는 마이크를 바로 쓸 수 없어 기기의 녹음 기능으로 연결해요. (태블릿·휴대폰에서는 녹음 화면이 열려요)':''}</div>`;
+        <div class="check" id="chk-${i}"></div></div></div>`;}).join('')}</div>
+    <div class="note" style="margin-top:10px">${micBlocked?'ℹ️ 이 화면에서는 마이크를 바로 쓸 수 없어 기기의 녹음 기능으로 연결해요. (태블릿·휴대폰에서는 녹음 화면이 열려요)':''}</div>`;
+  box.querySelector('#playAll').onclick=()=>say(...DAYS.flatMap((d,i)=>[qSent(planned(i),d),aSent(planned(i),d,times[i].h,times[i].m)]));
 }
+const sentOf=i=>{const d=DAYS[i],a=planned(i),t=times[i];return [qSent(a,d),aSent(a,d,t.h,t.m)];};
 document.getElementById('p3body').addEventListener('click',e=>{
   const b=e.target.closest('button[data-act]'); if(!b) return;
-  const id=b.closest('.row').dataset.id, a=byId(id), w=work[id], d=DAYS[w.day];
-  if(b.dataset.act==='listen') say(qSent(a,d),aSent(a,d,w.h,w.m));
-  if(b.dataset.act==='rec') toggleRec(id);
-  if(b.dataset.act==='dict') listenCheck(id, aSent(a,d,w.h,w.m), b);
+  const i=+b.closest('.row').dataset.i;
+  if(b.dataset.act==='listen') say(...sentOf(i));
+  if(b.dataset.act==='rec') toggleRec(i);
+  if(b.dataset.act==='dict') listenCheck(i, sentOf(i)[1], b);
 });
-async function toggleRec(id){
-  if(mediaRec){ const same=recId===id; mediaRec.stop(); if(same) return; }
+async function toggleRec(i){
+  if(mediaRec){ const same=recId===i; mediaRec.stop(); if(same) return; }
   let stream;
   try{
     if(micBlocked||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder) throw new Error('unsupported');
     stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  }catch(err){
-    micBlocked=true; fileFor=id; document.getElementById('recFile').click(); renderP3(); return;
-  }
-  const chunks=[], mr=new MediaRecorder(stream); mediaRec=mr; recId=id;
+  }catch(err){ micBlocked=true; fileFor=i; document.getElementById('recFile').click(); renderP3(); return; }
+  const chunks=[], mr=new MediaRecorder(stream); mediaRec=mr; recId=i;
   mr.ondataavailable=ev=>{ if(ev.data.size) chunks.push(ev.data); };
   mr.onstop=()=>{ stream.getTracks().forEach(t=>t.stop());
-    if(recs[id]) URL.revokeObjectURL(recs[id]);
-    recs[id]=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||'audio/webm'}));
+    if(recs[i]) URL.revokeObjectURL(recs[i]);
+    recs[i]=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||'audio/webm'}));
     if(mediaRec===mr){ mediaRec=null; recId=null; } renderP3(); };
   mr.start(); renderP3();
 }
 document.getElementById('recFile').onchange=e=>{
-  const f=e.target.files[0]; if(!f||!fileFor) return;
+  const f=e.target.files[0]; if(!f||fileFor==null) return;
   if(recs[fileFor]) URL.revokeObjectURL(recs[fileFor]);
   recs[fileFor]=URL.createObjectURL(f); e.target.value=''; renderP3();
 };
@@ -352,9 +361,9 @@ function showHeard(){
   const said=new Set(norm(heard).split(' '));
   dictOut.innerHTML = heard ? `내가 말한 문장: “${esc(heard)}”<br>` + norm(dictTarget).split(' ').map(w=>`<span class="${said.has(w)?'hit':'miss'}">${esc(w)}</span>`).join(' ') : '🎧 듣고 있어요… 대답 문장을 말해 보세요.';
 }
-function listenCheck(id, target, btn){
+function listenCheck(i, target, btn){
   if(dictOn){ dict.stop().catch(()=>{}); return; }
-  dictOut=document.getElementById('chk-'+id); dictTarget=target; dictBtn=btn; heard='';
+  dictOut=document.getElementById('chk-'+i); dictTarget=target; dictBtn=btn; heard='';
   dict.start().catch(()=>{ dictOut.textContent='음성 확인을 사용할 수 없어요. 녹음으로 연습해 주세요.'; });
   showHeard();
 }
@@ -368,7 +377,8 @@ function initDict(d){
 }
 if(window.claude?.use){ window.claude.use('dictation').then(d=>{ if(d) initDict(d); }).catch(()=>{}); }
 
-renderP1();
+curDay=Math.max(0,DAYS.findIndex((_,i)=>!planned(i)));
+render();
 }
 </script>
 </body>
