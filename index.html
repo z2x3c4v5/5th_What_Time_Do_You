@@ -92,6 +92,22 @@
   .check{margin-top:6px;font-size:15px}
   .check .hit{color:var(--ok);font-weight:800} .check .miss{color:var(--bad);text-decoration:underline wavy}
   .note{font-size:13px;color:var(--muted);margin-top:4px}
+  /* he/she */
+  .w.hl{color:#d6336c;background:#ffe3ec;text-decoration:underline 3px;text-underline-offset:4px}
+  .fbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  .fchip{border:2px solid var(--line);background:#fff;border-radius:14px;padding:8px;cursor:pointer;font-family:inherit;color:var(--ink);text-align:center;font-weight:800;font-size:15px;line-height:1.35}
+  .fchip small{display:block;color:var(--muted);font-weight:700;font-size:12px}
+  .fchip.on{border-color:#d6336c;background:#fff0f5}
+  .fedit{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+  .fedit input{font:inherit;font-size:16px;font-weight:700;border:2px solid var(--line);border-radius:10px;padding:8px 10px;width:170px}
+  .fedit .seg button.on{background:#d6336c;border-color:#d6336c}
+  .tip{background:#fff0f5;border:2px solid #ffc9dc;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.7;margin-bottom:12px}
+  .tip b{color:#d6336c}
+  .arrowdown{text-align:center;font-weight:900;color:#d6336c;margin:2px 0}
+  .sum{display:grid;gap:8px;margin-top:6px}
+  .sum .r{background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 12px;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center}
+  .sum img{width:56px;height:56px;border-radius:10px;object-fit:cover}
+  .sum .sent{font-size:16px}
   footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
 </style>
 </head>
@@ -103,7 +119,8 @@
 <nav>
   <button data-tab="p1" class="on">① 요일별 표현 고르기</button><span class="arrow">›</span>
   <button data-tab="p2">② 요일별 문장 만들기</button><span class="arrow">›</span>
-  <button data-tab="p3" id="navP3">③ 말하기 녹음</button>
+  <button data-tab="p3" id="navP3">③ 말하기 녹음</button><span class="arrow">›</span>
+  <button data-tab="p4" id="navP4">④ 친구 대답 He/She 문장</button>
 </nav>
 <main>
   <section id="p1" class="on">
@@ -131,6 +148,15 @@
       <span id="dictHint" style="display:none"> <b>🗣 말하고 확인</b>을 누르면 내가 말한 문장을 글자로 확인할 수 있어요.</span></div>
     <div id="p3body"></div>
     <input type="file" id="recFile" accept="audio/*" capture="user" hidden>
+  </section>
+  <section id="p4">
+    <div class="hint">👫 워크시트에 친구 대답을 다 적었나요? 친구 <b>이름</b>을 쓰고 <b>He(남자)</b>/<b>She(여자)</b>를 고른 뒤, 요일마다 친구가 말한 <b>시각</b>을 골라요.
+      그러면 친구에 대해 <b>He/She</b>로 묻고 답하는 문장이 나와요. <b style="color:#d6336c">분홍색</b> 낱말이 바뀌는 부분이에요.</div>
+    <div class="fbar" id="fbar"></div>
+    <div class="fedit" id="fedit"></div>
+    <div class="week"><div class="days" id="days4"></div>
+      <div class="weekbar"><span class="msg" id="msg4"></span></div></div>
+    <div id="p4body"></div>
   </section>
 </main>
 <footer>그림: Canva AI 이미지 생성 · 발음: 브라우저 음성(TTS)</footer>
@@ -161,6 +187,12 @@ const ACTS = [
   {id:'cathedral',q:'go to Catholic church',a:'go to Catholic church',ko:'성당에 가다',        sun:true},
 ];
 ACTS.forEach(a=>a.img=`images/${a.id}.jpg`);
+/* 3rd person singular: s3 = verb phrase with -s/-es, {p} = his/her */
+const S3={getup:'gets up',breakfast:'eats breakfast',school:'goes to school',english:'studies English',home:'comes home',bed:'goes to bed',
+  lunch:'eats lunch',hagwon:'goes to hagwon',homework:'does {p} homework',dinner:'eats dinner',soccer:'plays soccer',tv:'watches TV',
+  teeth:'brushes {p} teeth',shower:'takes a shower',books:'reads books',dog:'walks {p} dog',piano:'practices the piano',games:'plays computer games',
+  church:'goes to church',temple:'goes to the temple',cathedral:'goes to Catholic church'};
+ACTS.forEach(a=>{a.s3=S3[a.id]; a.b3=a.q.replace('your','{p}');});
 const byId = id => ACTS.find(a=>a.id===id);
 const DAYS = [
   {en:'Monday',ko:'월요일',s:'Mon',k:'월'},{en:'Tuesday',ko:'화요일',s:'Tue',k:'화'},{en:'Wednesday',ko:'수요일',s:'Wed',k:'수'},
@@ -194,7 +226,7 @@ function say(...texts){
   texts.forEach(t=>{const u=new SpeechSynthesisUtterance(t.replace(/-/g,' ')); u.lang='en-US'; u.rate=.85; if(voice) u.voice=voice; speechSynthesis.speak(u);});
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const words=s=>s.split(' ').map(w=>{const core=w.replace(/[?.!,]/g,'');return `<span class="w" data-w="${esc(core)}">${esc(core)}</span>${esc(w.slice(core.length))}`;}).join(' ');
+const words=(s,hl=[])=>s.split(' ').map(w=>{const core=w.replace(/[?.!,]/g,'');return `<span class="w${hl.includes(core)?' hl':''}" data-w="${esc(core)}">${esc(core)}</span>${esc(w.slice(core.length))}`;}).join(' ');
 document.addEventListener('click',e=>{
   const w=e.target.closest('.w'); if(!w) return;
   e.stopPropagation(); say(w.dataset.w);
@@ -204,7 +236,7 @@ document.addEventListener('click',e=>{
 /* ---------- navigation ---------- */
 let tab='p1';
 function go(t){
-  if(t==='p3'&&nDone()<7){ t='p2'; }
+  if((t==='p3'||t==='p4')&&nDone()<7){ t='p2'; }
   tab=t;
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));
@@ -213,16 +245,17 @@ function go(t){
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 function render(){
-  if(tab==='p1') renderP1(); if(tab==='p2') renderP2(); if(tab==='p3') renderP3();
-  const lock=nDone()<7, n3=document.getElementById('navP3');
+  if(tab==='p1') renderP1(); if(tab==='p2') renderP2(); if(tab==='p3') renderP3(); if(tab==='p4') renderP4();
+  const lock=nDone()<7, n3=document.getElementById('navP3'), n4=document.getElementById('navP4');
   n3.classList.toggle('locked',lock); n3.textContent=(lock?'🔒 ':'')+'③ 말하기 녹음';
+  n4.classList.toggle('locked',lock); n4.textContent=(lock?'🔒 ':'')+'④ 친구 대답 He/She 문장';
 }
 
 /* shared day tabs */
 let curDay=0;
 function dayTabs(el, mode){
   el.innerHTML=DAYS.map((d,i)=>{const a=planned(i);
-    return `<button class="dtab ${i===curDay?'on':''} ${(mode===1?a:isDone(i))?'done':''}" data-i="${i}">
+    return `<button class="dtab ${i===curDay?'on':''} ${(mode===1?a:mode===4?fDone(i):isDone(i))?'done':''}" data-i="${i}">
       <b>${d.s}</b><small>${d.ko}</small>
       ${a?`<img src="${a.img}" alt="">`:'<span class="ph">?</span>'}
       <span class="nm">${a?esc(a.a):'고르기 전'}</span></button>`;}).join('');
@@ -329,7 +362,9 @@ function renderP3(){
           ${dict?`<button class="btn blue sm" data-act="dict">🗣 말하고 확인</button>`:''}
         </div>
         <div class="check" id="chk-${i}"></div></div></div>`;}).join('')}</div>
-    <div class="note" style="margin-top:10px">${micBlocked?'ℹ️ 이 화면에서는 마이크를 바로 쓸 수 없어 기기의 녹음 기능으로 연결해요. (태블릿·휴대폰에서는 녹음 화면이 열려요)':''}</div>`;
+    <div class="note" style="margin-top:10px">${micBlocked?'ℹ️ 이 화면에서는 마이크를 바로 쓸 수 없어 기기의 녹음 기능으로 연결해요. (태블릿·휴대폰에서는 녹음 화면이 열려요)':''}</div>
+    <div style="margin-top:14px;text-align:right"><button class="btn" id="toP4">👫 친구 인터뷰 후 ④ He/She 문장으로 ▶</button></div>`;
+  box.querySelector('#toP4').onclick=()=>{curDay=0;go('p4');};
   box.querySelector('#playAll').onclick=()=>say(...DAYS.flatMap((d,i)=>[qSent(planned(i),d),aSent(planned(i),d,times[i].h,times[i].m)]));
 }
 const sentOf=i=>{const d=DAYS[i],a=planned(i),t=times[i];return [qSent(a,d),aSent(a,d,t.h,t.m)];};
@@ -382,6 +417,90 @@ function initDict(d){
   if(tab==='p3') renderP3();
 }
 if(window.claude?.use){ window.claude.use('dictation').then(d=>{ if(d) initDict(d); }).catch(()=>{}); }
+
+/* ---------- 4. friends' answers → He / She sentences ---------- */
+let friends=LS.get('wt-friends',null);
+if(!Array.isArray(friends)||friends.length!==3) friends=[0,1,2].map(()=>({name:'',g:null,t:{}}));
+let curF=0;
+const saveF=()=>LS.set('wt-friends',friends);
+const F=()=>friends[curF];
+const fDone=i=>{const t=F().t[i];return t&&t.h!=null&&t.m!=null;};
+const fN=f=>DAYS.filter((_,i)=>{const t=f.t[i];return t&&t.h!=null&&t.m!=null;}).length;
+const PR={he:{S:'He',s:'he',p:'his',ko:'그'},she:{S:'She',s:'she',p:'her',ko:'그녀'}};
+const fname=f=>(f.name||'').trim();
+const q3=(a,d,subj,g)=>`What time does ${subj} ${a.b3.replace('{p}',PR[g].p)} on ${d.en}?`;
+const a3=(a,d,subj,g,h,m)=>`${subj} ${a.s3.replace('{p}',PR[g].p)} at ${timeWords(h,m)} on ${d.en}.`;
+const fA=(a,d,h,m)=>`I ${a.a} at ${timeWords(h,m)} on ${d.en}.`;
+const hl3=(a,g)=>['does','He','he','She','she',...(a.s3.includes('{p}')?[PR[g].p]:[]),a.s3.split(' ')[0]];
+function renderP4(){
+  const box=document.getElementById('p4body'), fe=document.getElementById('fedit'), fb=document.getElementById('fbar');
+  if(nDone()<7){ fb.innerHTML=''; fe.style.display='none'; document.getElementById('days4').innerHTML='';
+    box.innerHTML=`<div class="empty">🔒 ② 요일별 문장 7개를 모두 완성하면 열려요. (${nDone()}/7)<br><button class="btn" id="back4">◀ ② 문장 만들러 가기</button></div>`;
+    box.querySelector('#back4').onclick=()=>go('p2'); return; }
+  fe.style.display='';
+  fb.innerHTML=friends.map((f,k)=>`<button class="fchip ${k===curF?'on':''}" data-k="${k}">친구 ${'①②③'[k]} ${esc(fname(f)||'')}
+    <small>${f.g?PR[f.g].S:'He/She?'} · ${fN(f)}/7</small></button>`).join('');
+  fb.querySelectorAll('.fchip').forEach(b=>b.onclick=()=>{curF=+b.dataset.k;renderP4();});
+  const f=F();
+  fe.innerHTML=`<b>친구 ${'①②③'[curF]}</b>
+    <input id="fName" placeholder="영어 이름 (예: Minsu)" value="${esc(f.name)}" maxlength="20" autocomplete="off">
+    <div class="seg" id="gSeg"><button data-g="he" class="${f.g==='he'?'on':''}">👦 He</button><button data-g="she" class="${f.g==='she'?'on':''}">👧 She</button></div>`;
+  const inp=fe.querySelector('#fName');
+  inp.oninput=()=>{f.name=inp.value;saveF();};
+  inp.onchange=()=>renderP4();
+  fe.querySelectorAll('#gSeg button').forEach(b=>b.onclick=()=>{f.g=b.dataset.g;saveF();renderP4();});
+  dayTabs(document.getElementById('days4'),4);
+  const n=fN(f);
+  document.getElementById('msg4').textContent = n<7 ? `친구 ${'①②③'[curF]} 대답 입력: ${n}/7` : `🎉 친구 ${'①②③'[curF]}의 일주일 대답을 모두 입력했어요!`;
+  if(!f.g){ box.innerHTML=`<div class="empty">👆 먼저 친구가 <b>He(남자)</b>인지 <b>She(여자)</b>인지 골라 주세요.</div>`; return; }
+  const d=DAYS[curDay], a=planned(curDay), t=f.t[curDay]||{}, hasT=t.h!=null&&t.m!=null, P=PR[f.g], nm=fname(f);
+  const h=hl3(a,f.g);
+  box.innerHTML=`
+    <div class="stage">
+      <div class="scene"><img src="${a.img}" alt=""><span class="day">${d.en}</span><span class="clock" ${hasT?'':'hidden'}>${hasT?clockTxt(t.h,t.m):''}</span>
+        <div class="cap">${words(a.a)} <span style="color:var(--muted);font-weight:600;font-size:15px">· ${a.ko}</span></div></div>
+      <div>
+        <div class="step ${hasT?'ok':''}"><h3><b>1</b>친구${nm?' '+esc(nm):''}가 대답한 시각을 골라요</h3>
+          <div class="sent" style="font-size:17px">Q. ${words(qSent(a,d))}</div>
+          <div class="lbl">시 (hour)</div><div class="seg" id="fhSeg">${HOURS.map(x=>`<button data-h="${x}" class="${t.h===x?'on':''}">${x}</button>`).join('')}</div>
+          <div class="lbl">분 (minute)</div><div class="seg" id="fmSeg">${MINS.map(x=>`<button data-m="${x}" class="${t.m===x?'on':''}">:${String(x).padStart(2,'0')}</button>`).join('')}</div>
+          ${hasT?`<div class="lbl" style="margin-top:10px">친구의 대답</div><div class="sent">A. ${words(fA(a,d,t.h,t.m))}</div>`:''}
+        </div>
+        ${hasT?`<div class="arrowdown">⬇ ${P.S}(${P.ko})로 바꾸어 묻고 답하기</div>
+        <div class="step ok" style="border-color:#ffc9dc"><h3><b>2</b>${P.S}로 묻고 답해요</h3>
+          <div class="sent">Q. ${words(q3(a,d,P.s,f.g),h)}</div>
+          <div class="sent a">A. ${words(a3(a,d,P.S,f.g,t.h,t.m),h)}</div>
+          <button class="btn ghost sm" id="say3" style="margin-top:6px">🔊 듣기</button>
+          ${nm?`<div class="lbl" style="margin-top:12px">이름을 넣어 말하면</div>
+          <div class="sent" style="font-size:17px">Q. ${words(q3(a,d,nm,f.g),h)}</div>
+          <div class="sent a" style="font-size:17px">A. ${words(a3(a,d,nm,f.g,t.h,t.m),h)}</div>
+          <button class="btn ghost sm" id="sayN" style="margin-top:6px">🔊 이름 문장 듣기</button>`:''}
+        </div>`:''}
+        <div class="tip">💡 <b>do → does</b> : What time <b>do you</b> ~? → What time <b>does ${P.s}</b> ~?<br>
+          💡 대답에서는 동사에 <b>-s / -es</b>: get → <b>gets</b>, go → <b>goes</b>, watch → <b>watches</b>, brush → <b>brushes</b>, study → <b>studies</b>, do → <b>does</b><br>
+          💡 질문의 동사는 그대로(<b>does</b>가 있으니까!) · your / my → <b>${P.p}</b></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn ghost" id="fprev" ${curDay===0?'disabled':''}>◀ ${curDay>0?DAYS[curDay-1].ko:''}</button>
+          ${curDay<6?`<button class="btn green" id="fnext" ${hasT?'':'disabled'}>${DAYS[curDay+1].ko} ▶</button>`:''}
+        </div>
+      </div>
+    </div>
+    ${n?`<h2>📋 친구 ${'①②③'[curF]}${nm?' '+esc(nm):''}의 일주일 <button class="btn blue sm" id="sayAll">🔊 전체 듣기</button></h2>
+    <div class="sum">${DAYS.map((dd,i)=>{const tt=f.t[i];if(!tt||tt.h==null||tt.m==null)return '';const aa=planned(i),hh=hl3(aa,f.g);
+      return `<div class="r"><img src="${aa.img}" alt=""><div><div class="sent">Q. ${words(q3(aa,dd,P.s,f.g),hh)}</div><div class="sent a">A. ${words(a3(aa,dd,P.S,f.g,tt.h,tt.m),hh)}</div></div>
+      <button class="btn ghost sm" data-i="${i}">🔊</button></div>`;}).join('')}</div>`:''}`;
+  const $=id=>box.querySelector('#'+id);
+  const setT=(k,v)=>{ f.t[curDay]={h:7,m:0,...f.t[curDay],[k]:v}; saveF(); renderP4(); };
+  box.querySelectorAll('#fhSeg button').forEach(b=>b.onclick=()=>setT('h',+b.dataset.h));
+  box.querySelectorAll('#fmSeg button').forEach(b=>b.onclick=()=>setT('m',+b.dataset.m));
+  if($('say3')) $('say3').onclick=()=>say(q3(a,d,P.s,f.g),a3(a,d,P.S,f.g,t.h,t.m));
+  if($('sayN')) $('sayN').onclick=()=>say(q3(a,d,nm,f.g),a3(a,d,nm,f.g,t.h,t.m));
+  $('fprev').onclick=()=>{curDay--;renderP4();};
+  if($('fnext')) $('fnext').onclick=()=>{curDay++;renderP4();};
+  const pair=i=>{const aa=planned(i),dd=DAYS[i],tt=f.t[i];return [q3(aa,dd,P.s,f.g),a3(aa,dd,P.S,f.g,tt.h,tt.m)];};
+  box.querySelectorAll('.sum button[data-i]').forEach(b=>b.onclick=()=>say(...pair(+b.dataset.i)));
+  if($('sayAll')) $('sayAll').onclick=()=>say(...DAYS.flatMap((_,i)=>fDone(i)?pair(i):[]));
+}
 
 curDay=Math.max(0,DAYS.findIndex((_,i)=>!planned(i)));
 render();
