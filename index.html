@@ -127,7 +127,7 @@
     <div class="hint">📅 <b>요일</b>을 누르고, 그 요일에 하는 일을 <b>하나</b> 골라요. 고르면 다음 요일로 넘어가요. 월요일부터 일요일까지 7개를 모두 채워 보세요!<br>
       🖐 <b>단어</b>를 누르면 그 단어를, <b>그림</b>을 누르면 질문 전체를 들을 수 있어요.</div>
     <div class="week"><div class="days" id="days1"></div>
-      <div class="weekbar"><span class="msg" id="msg1"></span><button class="btn" id="goP2">문장 만들러 가기 ▶</button></div></div>
+      <div class="weekbar"><span class="msg" id="msg1"></span><button class="btn" id="goP2">문장 만들러 가기 ▶</button><button class="btn ghost" id="goP4" style="border-color:#ffc9dc">👫 친구 대답 He/She ▶</button></div></div>
     <h2>📘 교과서 표현 <span class="tag tb">6개</span></h2>
     <div class="grid" id="gridTb"></div>
     <h2>✨ 더 알아보기 <span class="tag new">12개</span></h2>
@@ -150,7 +150,7 @@
     <input type="file" id="recFile" accept="audio/*" capture="user" hidden>
   </section>
   <section id="p4">
-    <div class="hint">👫 워크시트에 친구 대답을 다 적었나요? 친구 <b>이름</b>을 쓰고 <b>He(남자)</b>/<b>She(여자)</b>를 고른 뒤, 요일마다 친구가 말한 <b>시각</b>을 골라요.
+    <div class="hint">👫 ①에서 고른 표현이 그대로 연결돼요. 친구에게 물어보면서 바로 입력해도 좋아요! 친구 <b>이름</b>을 쓰고 <b>He(남자)</b>/<b>She(여자)</b>를 고른 뒤, 요일마다 친구가 말한 <b>시각</b>을 골라요.
       그러면 친구에 대해 <b>He/She</b>로 묻고 답하는 문장이 나와요. <b style="color:#d6336c">분홍색</b> 낱말이 바뀌는 부분이에요.</div>
     <div class="fbar" id="fbar"></div>
     <div class="fedit" id="fedit"></div>
@@ -236,7 +236,8 @@ document.addEventListener('click',e=>{
 /* ---------- navigation ---------- */
 let tab='p1';
 function go(t){
-  if((t==='p3'||t==='p4')&&nDone()<7){ t='p2'; }
+  if(t==='p3'&&nDone()<7){ t='p2'; }
+  if(t==='p4'){ if(nPlanned()<1) t='p1'; else if(!planned(curDay)) curDay=DAYS.findIndex((_,i)=>planned(i)); }
   tab=t;
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));
@@ -248,7 +249,7 @@ function render(){
   if(tab==='p1') renderP1(); if(tab==='p2') renderP2(); if(tab==='p3') renderP3(); if(tab==='p4') renderP4();
   const lock=nDone()<7, n3=document.getElementById('navP3'), n4=document.getElementById('navP4');
   n3.classList.toggle('locked',lock); n3.textContent=(lock?'🔒 ':'')+'③ 말하기 녹음';
-  n4.classList.toggle('locked',lock); n4.textContent=(lock?'🔒 ':'')+'④ 친구 대답 He/She 문장';
+  const lock4=nPlanned()<1; n4.classList.toggle('locked',lock4); n4.textContent=(lock4?'🔒 ':'')+'④ 친구 대답 He/She 문장';
 }
 
 /* shared day tabs */
@@ -281,6 +282,7 @@ function renderP1(){
   const n=nPlanned();
   document.getElementById('msg1').textContent = n<7 ? `${DAYS[curDay].ko}에 하는 일을 골라요 (${n}/7)` : '🎉 7개 요일을 모두 골랐어요!';
   document.getElementById('goP2').disabled = n<7;
+  document.getElementById('goP4').disabled = n<1;
 }
 document.getElementById('p1').addEventListener('click',e=>{
   const card=e.target.closest('.card'); if(!card) return;
@@ -293,6 +295,7 @@ document.getElementById('p1').addEventListener('click',e=>{
     renderP1(); window.scrollTo({top:0,behavior:'smooth'});
   } else if(e.target.dataset.say){ say(qSent(a)); }
 });
+document.getElementById('goP4').onclick=()=>go('p4');
 document.getElementById('goP2').onclick=()=>{curDay=DAYS.findIndex((_,i)=>!isDone(i)); if(curDay<0) curDay=0; go('p2');};
 
 /* ---------- 2. build each day's Q & my A ---------- */
@@ -424,8 +427,9 @@ if(!Array.isArray(friends)||friends.length!==3) friends=[0,1,2].map(()=>({name:'
 let curF=0;
 const saveF=()=>LS.set('wt-friends',friends);
 const F=()=>friends[curF];
-const fDone=i=>{const t=F().t[i];return t&&t.h!=null&&t.m!=null;};
-const fN=f=>DAYS.filter((_,i)=>{const t=f.t[i];return t&&t.h!=null&&t.m!=null;}).length;
+const fOk=(f,i)=>{const t=f.t[i];return !!(planned(i)&&t&&t.h!=null&&t.m!=null&&t.act===plan[i]);};
+const fDone=i=>fOk(F(),i);
+const fN=f=>DAYS.filter((_,i)=>fOk(f,i)).length;
 const PR={he:{S:'He',s:'he',p:'his',ko:'그'},she:{S:'She',s:'she',p:'her',ko:'그녀'}};
 const fname=f=>(f.name||'').trim();
 const q3=(a,d,subj,g)=>`What time does ${subj} ${a.b3.replace('{p}',PR[g].p)} on ${d.en}?`;
@@ -434,12 +438,12 @@ const fA=(a,d,h,m)=>`I ${a.a} at ${timeWords(h,m)} on ${d.en}.`;
 const hl3=(a,g)=>['does','He','he','She','she',...(a.s3.includes('{p}')?[PR[g].p]:[]),a.s3.split(' ')[0]];
 function renderP4(){
   const box=document.getElementById('p4body'), fe=document.getElementById('fedit'), fb=document.getElementById('fbar');
-  if(nDone()<7){ fb.innerHTML=''; fe.style.display='none'; document.getElementById('days4').innerHTML='';
-    box.innerHTML=`<div class="empty">🔒 ② 요일별 문장 7개를 모두 완성하면 열려요. (${nDone()}/7)<br><button class="btn" id="back4">◀ ② 문장 만들러 가기</button></div>`;
-    box.querySelector('#back4').onclick=()=>go('p2'); return; }
+  if(nPlanned()<1){ fb.innerHTML=''; fe.style.display='none'; document.getElementById('days4').innerHTML='';
+    box.innerHTML=`<div class="empty">① 요일별 표현을 하나 이상 고르면 바로 쓸 수 있어요.<br><button class="btn" id="back4">◀ ① 표현 고르러 가기</button></div>`;
+    box.querySelector('#back4').onclick=()=>go('p1'); return; }
   fe.style.display='';
   fb.innerHTML=friends.map((f,k)=>`<button class="fchip ${k===curF?'on':''}" data-k="${k}">친구 ${'①②③'[k]} ${esc(fname(f)||'')}
-    <small>${f.g?PR[f.g].S:'He/She?'} · ${fN(f)}/7</small></button>`).join('');
+    <small>${f.g?PR[f.g].S:'He/She?'} · ${fN(f)}/${nPlanned()}</small></button>`).join('');
   fb.querySelectorAll('.fchip').forEach(b=>b.onclick=()=>{curF=+b.dataset.k;renderP4();});
   const f=F();
   fe.innerHTML=`<b>친구 ${'①②③'[curF]}</b>
@@ -451,9 +455,12 @@ function renderP4(){
   fe.querySelectorAll('#gSeg button').forEach(b=>b.onclick=()=>{f.g=b.dataset.g;saveF();renderP4();});
   dayTabs(document.getElementById('days4'),4);
   const n=fN(f);
-  document.getElementById('msg4').textContent = n<7 ? `친구 ${'①②③'[curF]} 대답 입력: ${n}/7` : `🎉 친구 ${'①②③'[curF]}의 일주일 대답을 모두 입력했어요!`;
+  const np=nPlanned();
+  document.getElementById('msg4').textContent = n<np ? `친구 ${'①②③'[curF]} 대답 입력: ${n}/${np}${np<7?` (①에서 고른 요일 ${np}개)`:''}` : np<7 ? `✅ 고른 요일은 다 입력했어요! ①에서 나머지 요일도 골라 보세요.` : `🎉 친구 ${'①②③'[curF]}의 일주일 대답을 모두 입력했어요!`;
   if(!f.g){ box.innerHTML=`<div class="empty">👆 먼저 친구가 <b>He(남자)</b>인지 <b>She(여자)</b>인지 골라 주세요.</div>`; return; }
-  const d=DAYS[curDay], a=planned(curDay), t=f.t[curDay]||{}, hasT=t.h!=null&&t.m!=null, P=PR[f.g], nm=fname(f);
+  if(!planned(curDay)){ box.innerHTML=`<div class="empty">📅 <b>${DAYS[curDay].ko}</b>에 하는 일을 아직 고르지 않았어요.<br>① 페이지에서 고르면 여기에 바로 나타나요.<br><button class="btn" id="pick4">◀ ① ${DAYS[curDay].ko} 표현 고르러 가기</button></div>`;
+    box.querySelector('#pick4').onclick=()=>go('p1'); return; }
+  const d=DAYS[curDay], a=planned(curDay), t=fDone(curDay)?f.t[curDay]:{}, hasT=t.h!=null&&t.m!=null, P=PR[f.g], nm=fname(f);
   const h=hl3(a,f.g);
   box.innerHTML=`
     <div class="stage">
@@ -481,16 +488,16 @@ function renderP4(){
           💡 질문의 동사는 그대로(<b>does</b>가 있으니까!) · your / my → <b>${P.p}</b></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn ghost" id="fprev" ${curDay===0?'disabled':''}>◀ ${curDay>0?DAYS[curDay-1].ko:''}</button>
-          ${curDay<6?`<button class="btn green" id="fnext" ${hasT?'':'disabled'}>${DAYS[curDay+1].ko} ▶</button>`:''}
+          ${curDay<6?`<button class="btn green" id="fnext">${DAYS[curDay+1].ko} ▶</button>`:''}
         </div>
       </div>
     </div>
     ${n?`<h2>📋 친구 ${'①②③'[curF]}${nm?' '+esc(nm):''}의 일주일 <button class="btn blue sm" id="sayAll">🔊 전체 듣기</button></h2>
-    <div class="sum">${DAYS.map((dd,i)=>{const tt=f.t[i];if(!tt||tt.h==null||tt.m==null)return '';const aa=planned(i),hh=hl3(aa,f.g);
+    <div class="sum">${DAYS.map((dd,i)=>{const tt=f.t[i];if(!fOk(f,i))return '';const aa=planned(i),hh=hl3(aa,f.g);
       return `<div class="r"><img src="${aa.img}" alt=""><div><div class="sent">Q. ${words(q3(aa,dd,P.s,f.g),hh)}</div><div class="sent a">A. ${words(a3(aa,dd,P.S,f.g,tt.h,tt.m),hh)}</div></div>
       <button class="btn ghost sm" data-i="${i}">🔊</button></div>`;}).join('')}</div>`:''}`;
   const $=id=>box.querySelector('#'+id);
-  const setT=(k,v)=>{ f.t[curDay]={h:7,m:0,...f.t[curDay],[k]:v}; saveF(); renderP4(); };
+  const setT=(k,v)=>{ f.t[curDay]={h:7,m:0,...(fDone(curDay)?f.t[curDay]:{}),[k]:v,act:plan[curDay]}; saveF(); renderP4(); };
   box.querySelectorAll('#fhSeg button').forEach(b=>b.onclick=()=>setT('h',+b.dataset.h));
   box.querySelectorAll('#fmSeg button').forEach(b=>b.onclick=()=>setT('m',+b.dataset.m));
   if($('say3')) $('say3').onclick=()=>say(q3(a,d,P.s,f.g),a3(a,d,P.S,f.g,t.h,t.m));
